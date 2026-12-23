@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Yatasto Clima - Olmedo Agropecuaria</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icono_app.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icono_app.png" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Yatasto" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      background: radial-gradient(circle at top, #111827 0%, #090d16 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding: max(0.75rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.75);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+    }
+    .glass-hero {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 8px 30px -4px rgba(0, 0, 0, 0.5);
+    }
+    .pulse-dot { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.85); } }
+  </style>
+</head>
+<body class="min-h-screen w-full flex flex-col justify-start max-w-md mx-auto space-y-3">
+
+  <header class="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between border-slate-800/80">
+    <div class="flex items-center gap-2.5">
+      <div class="bg-white/95 p-1 rounded-xl shadow-sm flex items-center justify-center w-9 h-9 shrink-0">
+        <img src="./logo_inta.png" alt="INTA" class="w-full h-full object-contain" onerror="this.parentElement.style.display='none'" />
+      </div>
+      <div class="leading-tight">
+        <div class="flex items-center gap-1.5">
+          <span class="text-sm font-bold text-white tracking-wide">Yatasto</span>
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-950/80 text-sky-300 border border-sky-600/30">Salta</span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-0.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot inline-block"></span>
+          <p id="last-update" class="text-[11px] text-slate-400 font-medium">Actualizando...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <a href="index.html" title="Panel completo" class="p-2 bg-slate-800/90 hover:bg-slate-700 rounded-xl text-slate-300 hover:text-white border border-slate-700/50">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      </a>
+      <button id="btn-refresh" onclick="fetchWeatherData()" title="Actualizar datos" class="p-2 bg-slate-800/90 hover:bg-slate-700 active:scale-95 transition-all rounded-xl text-slate-300 hover:text-white border border-slate-700/50">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <div id="mobile-alert" class="hidden glass-card rounded-2xl p-3 border border-rose-500/40 bg-rose-950/40 text-xs text-rose-200 flex items-start gap-2">
+    <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+    <span id="mobile-alert-text"></span>
+  </div>
+
+  <!-- HERO TEMPERATURA -->
+  <section class="glass-hero rounded-3xl p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">Temperatura Exterior</p>
+        <div class="flex items-baseline gap-1 mt-1">
+          <span id="m-temp" class="text-5xl font-extrabold text-white tracking-tight">--</span>
+          <span class="text-2xl text-slate-300 font-semibold">°C</span>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">Sensación térmica: <b id="m-hi">--</b>°C</p>
+      </div>
+      <div class="text-right space-y-1 text-xs">
+        <p class="text-rose-300 font-semibold">Máx: <span id="m-tmax">--</span>°C</p>
+        <p class="text-sky-300 font-semibold">Mín: <span id="m-tmin">--</span>°C</p>
+        <p class="text-slate-400 text-[11px]">Rocío: <span id="m-dew">--</span>°C</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GRID DE VARIABLES -->
+  <section class="grid grid-cols-2 gap-3">
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-sky-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">Humedad</span><i data-lucide="droplets" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-hum">--</span><span class="text-sm text-slate-400">%</span></p>
+      <p class="text-[10px] text-slate-400 mt-0.5">Mín <span id="m-hmin">--</span>% / Máx <span id="m-hmax">--</span>%</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-blue-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">Lluvia Hoy</span><i data-lucide="cloud-rain" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-rain-day">--</span> <span class="text-sm text-slate-400">mm</span></p>
+      <p class="text-[10px] text-slate-400 mt-0.5">Mes: <span id="m-rain-mo">--</span> mm | Año: <span id="m-rain-yr">--</span> mm</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-emerald-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">Viento</span><i data-lucide="wind" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-wind">--</span> <span class="text-xs text-slate-400">km/h</span></p>
+      <p class="text-[10px] text-slate-400 mt-0.5">Dir: <b id="m-wdir">---</b> | Ráf: <span id="m-gust">--</span> km/h</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-indigo-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">Presión</span><i data-lucide="gauge" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-bar">--</span> <span class="text-xs text-slate-400">hPa</span></p>
+      <p id="m-bar-trend" class="text-[10px] text-slate-400 mt-0.5">--</p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-amber-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">Rad. Solar</span><i data-lucide="sun" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-solar">--</span> <span class="text-xs text-slate-400">W/m²</span></p>
+      <p class="text-[10px] text-slate-400 mt-0.5">UVI: <span id="m-uv">--</span></p>
+    </div>
+
+    <div class="glass-card rounded-2xl p-3.5">
+      <div class="flex items-center justify-between text-teal-400 mb-1"><span class="text-[11px] font-semibold uppercase text-slate-400">ET₀ Diaria</span><i data-lucide="sprout" class="w-4 h-4"></i></div>
+      <p class="text-2xl font-bold text-white"><span id="m-et">--</span> <span class="text-xs text-slate-400">mm</span></p>
+      <p class="text-[10px] text-slate-400 mt-0.5">Mensual: <span id="m-et-mo">--</span> mm</p>
+    </div>
+  </section>
+
+  <!-- ACCESOS RÁPIDOS -->
+  <section class="grid grid-cols-2 gap-2.5 pt-1">
+    <a href="resumen.html" class="glass-card rounded-xl py-2.5 px-3 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5 hover:bg-slate-800/80">
+      <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Resumen / PDF
+    </a>
+    <a href="datos_diarios.xlsx" download class="glass-card rounded-xl py-2.5 px-3 text-xs font-semibold text-emerald-300 flex items-center justify-center gap-1.5 hover:bg-slate-800/80">
+      <i data-lucide="download" class="w-4 h-4"></i> Histórico XLSX
+    </a>
+  </section>
+
+  <footer class="text-center text-[10px] text-slate-500 pt-2 pb-1">
+    Olmedo Agropecuaria S.A. — Yatasto (Ecowitt ID 244338)
+  </footer>
+
+  <script>
+    lucide.createIcons();
+    const f = (v, d = 1) => (v === null || v === undefined || isNaN(Number(v))) ? '--' : Number(v).toFixed(d);
+    async function fetchWeatherData() {
+      const icon = document.querySelector('#btn-refresh svg');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const res = await fetch('current.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Sin datos');
+        const c = await res.json();
+        document.getElementById('last-update').innerText = `${c.station_date || '--'} ${c.station_time || '--'} hs`;
+        document.getElementById('m-temp').innerText = f(c.temp_out, 1);
+        document.getElementById('m-hi').innerText = f(c.heat_index, 1);
+        document.getElementById('m-tmax').innerText = f(c.hi_outside_temp, 1);
+        document.getElementById('m-tmin').innerText = f(c.low_outside_temp, 1);
+        document.getElementById('m-dew').innerText = f(c.dew_point, 1);
+        document.getElementById('m-hum').innerText = f(c.hum_out, 0);
+        document.getElementById('m-hmin').innerText = f(c.low_humidity, 0);
+        document.getElementById('m-hmax').innerText = f(c.hi_humidity, 0);
+        document.getElementById('m-rain-day').innerText = f(c.rain_day, 1);
+        document.getElementById('m-rain-mo').innerText = f(c.rain_month, 1);
+        document.getElementById('m-rain-yr').innerText = f(c.rain_year, 1);
+        document.getElementById('m-wind').innerText = f(c.wind_speed, 1);
+        document.getElementById('m-wdir').innerText = c.wind_dir || '---';
+        document.getElementById('m-gust').innerText = f(c.hi_wind_speed, 1);
+        document.getElementById('m-bar').innerText = f(c.bar, 1);
+        document.getElementById('m-bar-trend').innerText = c.bar_trend || '--';
+        document.getElementById('m-solar').innerText = f(c.solar_rad, 0);
+        document.getElementById('m-uv').innerText = f(c.uv, 1);
+        document.getElementById('m-et').innerText = f(c.et_day, 2);
+        document.getElementById('m-et-mo').innerText = f(c.et_month, 1);
+        const ab = document.getElementById('mobile-alert');
+        if (Array.isArray(c.sensor_alerts) && c.sensor_alerts.length) {
+          document.getElementById('mobile-alert-text').innerText = c.sensor_alerts.join(' ');
+          ab.classList.remove('hidden');
+        } else {
+          ab.classList.add('hidden');
+        }
+      } catch (e) {
+        document.getElementById('last-update').innerText = 'Sin datos sincronizados aún';
+      } finally {
+        setTimeout(() => { if (icon) icon.classList.remove('animate-spin'); }, 400);
+      }
+    }
+    document.addEventListener('DOMContentLoaded', fetchWeatherData);
+  </script>
+</body>
+</html>

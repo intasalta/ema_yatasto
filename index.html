@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estación Meteorológica Automática - Yatasto (Olmedo Agropecuaria)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes windVaneBreeze {
+      0%, 100% { transform: rotate(var(--wind-angle, 0deg)); }
+      25% { transform: rotate(calc(var(--wind-angle, 0deg) - 2.5deg)); }
+      75% { transform: rotate(calc(var(--wind-angle, 0deg) + 2.5deg)); }
+    }
+    .wind-arrow-animated {
+      transform-origin: 80px 80px;
+      transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .wind-arrow-breathing {
+      animation: windVaneBreeze 4.8s ease-in-out infinite;
+      transform-origin: 80px 80px;
+    }
+  </style>
+
+  <script>
+    if (localStorage.theme === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+  <!-- HEADER INSTITUCIONAL -->
+  <header class="bg-gradient-to-r from-[#0B7BAF] via-[#08618B] to-[#054869] text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+
+      <div class="flex items-center space-x-4">
+        <img src="./logo_inta.png" alt="Logo INTA" class="h-14 bg-white p-1 rounded-lg shadow-md transition-transform hover:scale-105" onerror="this.style.display='none'">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Estación Meteorológica Automática</h1>
+          <p class="text-blue-200 text-xs font-medium">Olmedo Agropecuaria S.A. — Yatasto (Yatasto, Salta)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:block text-right text-xs bg-black/20 backdrop-blur-md p-2.5 rounded-xl border border-white/10">
+          <p class="font-semibold text-blue-100 flex items-center justify-end gap-1">
+            <i data-feather="map-pin" class="h-3.5 w-3.5 text-sky-300"></i> Lat -25.604258 | Long -64.970725
+          </p>
+          <p class="text-blue-200 text-[11px] mt-0.5">Altitud: 832 msnm | Ecowitt (Estación Automática) (ID 244338)</p>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="Cambiar Tema" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 border border-white/20 transition-all focus:outline-none focus:ring-2 focus:ring-white/50">
+          <i id="theme-toggle-dark-icon" data-feather="moon" class="hidden h-5 w-5"></i>
+          <i id="theme-toggle-light-icon" data-feather="sun" class="hidden h-5 w-5 text-amber-300"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVBAR DE REPORTES -->
+    <nav class="bg-black/20 backdrop-blur-md border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between overflow-x-auto py-2 text-xs font-medium gap-2 no-scrollbar whitespace-nowrap">
+
+          <div class="flex items-center gap-2">
+            <a href="https://intasalta.github.io/emas/" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm">
+              <i data-feather="home" class="h-3.5 w-3.5"></i> Inicio
+            </a>
+
+            <a href="resumen.html" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold transition-all shadow-sm">
+              <i data-feather="bar-chart-2" class="h-3.5 w-3.5"></i> Resumen Climático (Mes / Año)
+            </a>
+
+            <a href="downld02.xlsx" download class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm" title="Descargar datos de los últimos 2 días en formato Excel">
+              <i data-feather="download" class="h-3.5 w-3.5 text-emerald-300"></i> Datos 2 Días (XLSX)
+            </a>
+
+            <a href="downld08.xlsx" download class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm" title="Descargar datos de los últimos 8 días en formato Excel">
+              <i data-feather="download" class="h-3.5 w-3.5 text-emerald-300"></i> Datos 8 Días (XLSX)
+            </a>
+
+            <a href="datos_diarios.xlsx" download class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm" title="Descargar serie diaria acumulada en Excel">
+              <i data-feather="file-text" class="h-3.5 w-3.5 text-emerald-300"></i> Historial Diario (XLSX)
+            </a>
+
+            <a href="tiempo_hoy.html" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm" title="Vista móvil / App PWA">
+              <i data-feather="smartphone" class="h-3.5 w-3.5 text-sky-300"></i> App Móvil
+            </a>
+          </div>
+
+          <button id="info-modal-btn" type="button" class="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-blue-100 border border-white/20 text-xs font-semibold transition-all">
+            <i data-feather="info" class="h-3.5 w-3.5"></i>
+            <span>¿Quiénes Somos?</span>
+          </button>
+
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL / DASHBOARD -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
+
+    <!-- ALERTAS DINÁMICAS DE SENSOR (solo se muestra si current.json reporta anomalías) -->
+    <div id="sensor-alerts-container" class="hidden space-y-2"></div>
+
+    <!-- FECHA, ESTADO DEL SOL Y CONTROL DE GRÁFICOS -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-4 md:p-6 border border-slate-200 dark:border-slate-700/60 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 transition-colors">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Última actualización</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2 mt-0.5">
+          <i data-feather="clock" class="text-sky-500 h-5 w-5"></i>
+          <span id="wl-station-date">--/--/----</span> - <span id="wl-station-time">--:--</span>
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+        <div class="flex items-center bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs font-semibold gap-1">
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
+            <i data-feather="activity" class="h-3.5 w-3.5 text-sky-500"></i> Gráficos:
+          </span>
+          <button id="btn-rango-24h" onclick="cambiarRangoHoras(24)" class="px-2.5 py-1 rounded-lg bg-sky-500 text-white shadow-sm transition-all text-xs font-semibold">
+            24 hs
+          </button>
+          <button id="btn-rango-48h" onclick="cambiarRangoHoras(48)" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800 transition-all text-xs font-semibold">
+            48 hs
+          </button>
+          <button onclick="cargarCondicionesActuales(); cargarDatosDownld(); cargarAcumuladoAnualNOAA();" title="Recargar gráficos dinámicos" class="p-1.5 rounded-lg text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-white/50 dark:hover:bg-slate-800 transition-all border-l border-slate-200 dark:border-slate-700/60 pl-2 ml-0.5">
+            <i id="icon-refresh-dash" data-feather="refresh-cw" class="h-3.5 w-3.5"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-4 text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2">
+            <i data-feather="sunrise" class="h-5 w-5 text-amber-500"></i>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-slate-400">Salida Sol</p>
+              <p class="font-semibold text-slate-700 dark:text-slate-200 text-xs sm:text-sm"><span id="wl-sunrise">--:--</span> hs</p>
+            </div>
+          </div>
+          <div class="h-8 w-px bg-slate-200 dark:bg-slate-800"></div>
+          <div class="flex items-center gap-2">
+            <i data-feather="sunset" class="h-5 w-5 text-orange-500"></i>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-slate-400">Puesta Sol</p>
+              <p class="font-semibold text-slate-700 dark:text-slate-200 text-xs sm:text-sm"><span id="wl-sunset">--:--</span> hs</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 1: TEMPERATURA, HUMEDAD Y SENSACIÓN TÉRMICA -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- TARJETA: TEMPERATURA -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden flex flex-col justify-between transition-colors">
+        <div class="p-5">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+              <i data-feather="thermometer" class="h-5 w-5 text-red-500"></i> Temperatura
+            </h3>
+            <span class="text-3xl font-extrabold text-slate-900 dark:text-white"><span id="wl-temp-out">--</span><span>°C</span></span>
+          </div>
+
+          <table class="w-full text-xs text-left text-slate-600 dark:text-slate-300">
+            <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-400 font-semibold uppercase">
+              <tr>
+                <th class="py-2 px-1">Período</th>
+                <th class="py-2 px-1 text-center">Mínima</th>
+                <th class="py-2 px-1 text-center">Máxima</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+              <tr>
+                <td class="py-2 font-medium">Diaria</td>
+                <td class="py-2 text-center text-blue-600 dark:text-blue-400 font-semibold"><span id="wl-low-temp">--</span>°C</td>
+                <td class="py-2 text-center text-red-600 dark:text-red-400 font-semibold"><span id="wl-hi-temp">--</span>°C</td>
+              </tr>
+              <tr class="text-[10px] text-slate-400">
+                <td class="py-1">A hs:</td>
+                <td class="py-1 text-center"><span id="wl-low-temp-time">--:--</span></td>
+                <td class="py-1 text-center"><span id="wl-hi-temp-time">--:--</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 font-medium">Mensual</td>
+                <td class="py-2 text-center text-blue-600 dark:text-blue-400 font-semibold"><span id="wl-low-m-temp">--</span>°C</td>
+                <td class="py-2 text-center text-red-600 dark:text-red-400 font-semibold"><span id="wl-hi-m-temp">--</span>°C</td>
+              </tr>
+              <tr>
+                <td class="py-2 font-medium">Anual</td>
+                <td class="py-2 text-center text-blue-600 dark:text-blue-400 font-semibold"><span id="wl-low-y-temp">--</span></td>
+                <td class="py-2 text-center text-red-600 dark:text-red-400 font-semibold"><span id="wl-hi-y-temp">--</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-900/40 p-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="trending-up" class="h-3.5 w-3.5 text-red-500"></i> Evolución Térmica (°C)
+            </span>
+            <span id="badge-temp-val" class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartTemp"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETA: HUMEDAD -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden flex flex-col justify-between transition-colors">
+        <div class="p-5">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+              <i data-feather="droplet" class="h-5 w-5 text-blue-500"></i> Humedad
+            </h3>
+            <span class="text-3xl font-extrabold text-slate-900 dark:text-white"><span id="wl-hum-out">--</span><span>%</span></span>
+          </div>
+
+          <table class="w-full text-xs text-left text-slate-600 dark:text-slate-300">
+            <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-400 font-semibold uppercase">
+              <tr>
+                <th class="py-2 px-1">Período</th>
+                <th class="py-2 px-1 text-center">Mínima</th>
+                <th class="py-2 px-1 text-center">Máxima</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+              <tr>
+                <td class="py-2 font-medium">Diaria</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-low-hum">--</span>%</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-hi-hum">--</span>%</td>
+              </tr>
+              <tr class="text-[10px] text-slate-400">
+                <td class="py-1">A hs:</td>
+                <td class="py-1 text-center"><span id="wl-low-hum-time">--:--</span></td>
+                <td class="py-1 text-center"><span id="wl-hi-hum-time">--:--</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 font-medium">Mensual</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-low-m-hum">--</span>%</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-hi-m-hum">--</span>%</td>
+              </tr>
+              <tr>
+                <td class="py-2 font-medium">Anual</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-low-y-hum">--</span>%</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-hi-y-hum">--</span>%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-900/40 p-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="droplet" class="h-3.5 w-3.5 text-blue-500"></i> Humedad Relativa (%)
+            </span>
+            <span id="badge-hum-val" class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartHum"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETA: SENSACIÓN TÉRMICA & CONFORT -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden flex flex-col justify-between transition-colors">
+        <div class="p-5 space-y-3">
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-2">
+            <i data-feather="smile" class="h-5 w-5 text-emerald-500"></i> Sensación Térmica
+          </h3>
+
+          <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Sensación por Viento</p>
+              <p class="text-[10px] text-slate-400">Wind Chill</p>
+            </div>
+            <span class="text-xl font-bold text-slate-800 dark:text-white"><span id="wl-wind-chill">--</span>°C</span>
+          </div>
+
+          <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Índice de Calor / Feels Like</p>
+              <p class="text-[10px] text-slate-400">Temp + Humedad</p>
+            </div>
+            <span class="text-xl font-bold text-slate-800 dark:text-white"><span id="wl-heat-index">--</span>°C</span>
+          </div>
+
+          <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 flex justify-between items-center">
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Punto de Rocío Actual</p>
+            </div>
+            <span class="text-lg font-bold text-slate-800 dark:text-white"><span id="wl-dew-point">--</span>°C</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 dark:bg-slate-900/40 p-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="smile" class="h-3.5 w-3.5 text-emerald-500"></i> Wind Chill vs Feels Like (°C)
+            </span>
+            <span id="badge-sens-val" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartSensacion"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN 2: LLUVIA Y EVAPOTRANSPIRACIÓN / RADIACIÓN SOLAR -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- PRECIPITACIONES -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between transition-colors">
+        <div>
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-4">
+            <i data-feather="cloud-rain" class="h-5 w-5 text-blue-600 dark:text-blue-400"></i> Precipitación & Lluvia
+          </h3>
+
+          <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+            <div class="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 p-3 rounded-xl">
+              <p class="text-xs text-blue-600 dark:text-blue-400 font-medium">Lluvia del Día</p>
+              <p class="text-xl font-bold text-blue-950 dark:text-blue-200"><span id="wl-daily-rain">--</span> mm</p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Intensidad Actual</p>
+              <p class="text-xl font-bold text-slate-800 dark:text-white"><span id="wl-rain-rate">--</span> mm/h</p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Evento</p>
+              <p class="text-lg font-bold text-slate-800 dark:text-white"><span id="wl-storm-rain">--</span> mm</p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Lluvia Mensual</p>
+              <p class="text-lg font-bold text-slate-800 dark:text-white"><span id="wl-monthly-rain">--</span> mm</p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800 col-span-2">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Acumulado Anual</p>
+              <p id="acumulado-anual-val" class="text-xl font-bold text-slate-900 dark:text-white">-- mm</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-2 pt-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="cloud-drizzle" class="h-3.5 w-3.5 text-sky-500"></i> Lluvia y Tasa de Precipitación (mm)
+            </span>
+            <span id="badge-rain-val" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartLluvia"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- RADIACIÓN SOLAR, UV & ET ESTIMADA -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between transition-colors">
+        <div>
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-4">
+            <i data-feather="sun" class="h-5 w-5 text-amber-500"></i> Radiación Solar, UV & Evapotranspiración (ET)
+          </h3>
+
+          <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+            <div class="bg-amber-50/70 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-100 dark:border-amber-900/40">
+              <p class="text-xs text-amber-700 dark:text-amber-400 font-medium">Radiación Solar</p>
+              <p class="text-xl font-bold text-amber-950 dark:text-amber-200"><span id="wl-solar-rad">--</span> W/m²</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Índice UV (UVI)</p>
+              <p class="text-xl font-bold text-slate-800 dark:text-white"><span id="wl-uv">--</span></p>
+            </div>
+            <div class="bg-emerald-50/70 dark:bg-emerald-950/30 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/40">
+              <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium">ET Diaria (est.)</p>
+              <p class="text-lg font-bold text-emerald-950 dark:text-emerald-200"><span id="wl-daily-et">--</span> mm</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">ET Mensual (est.)</p>
+              <p class="text-lg font-bold text-slate-800 dark:text-white"><span id="wl-monthly-et">--</span> mm</p>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-400 mb-2">* ET₀ estimada por fórmula de Makkink a partir de radiación solar, temperatura y presión barométrica.</p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="sun" class="h-3.5 w-3.5 text-amber-500"></i> ET Estimada & Punto de Rocío
+            </span>
+            <span id="badge-et-val" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartEtDew"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN 3: VIENTO Y PRESIÓN BAROMÉTRICA -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- VIENTO -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between transition-colors">
+        <div>
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-4">
+            <i data-feather="wind" class="h-5 w-5 text-sky-500"></i> Viento
+          </h3>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800 mb-4">
+            <div class="flex flex-col justify-center space-y-3.5 w-full sm:w-1/2">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
+                  <i data-feather="activity" class="h-3.5 w-3.5 text-sky-500"></i> Velocidad Actual
+                </span>
+                <div class="flex items-baseline gap-1.5 mt-0.5">
+                  <span id="wind-speed-main" class="text-3xl sm:text-4xl font-extrabold text-slate-800 dark:text-white font-mono tracking-tight">--</span>
+                  <span class="text-xs sm:text-sm font-semibold text-slate-400">km/h</span>
+                </div>
+                <p id="wind-beaufort-desc" class="text-[11px] text-sky-600 dark:text-sky-400 mt-0.5 font-medium">--</p>
+              </div>
+
+              <div class="h-px bg-slate-200/70 dark:bg-slate-700/60"></div>
+
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
+                  <i data-feather="navigation" class="h-3.5 w-3.5 text-sky-500"></i> Dirección
+                </span>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span id="wind-dir-main" class="text-2xl sm:text-3xl font-bold text-sky-600 dark:text-sky-400 font-mono tracking-tight">---</span>
+                  <span id="wind-deg-main" class="text-xs px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-300 font-semibold font-mono border border-sky-500/20">--°</span>
+                </div>
+                <p id="wind-dir-friendly" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">Rumbo del viento</p>
+              </div>
+
+              <span id="davis-raw-speed" class="hidden">--</span>
+              <span id="davis-raw-dir" class="hidden">---</span>
+              <span id="davis-raw-deg" class="hidden">--</span>
+            </div>
+
+            <div class="flex flex-col items-center justify-center w-full sm:w-1/2 pt-1 sm:pt-0">
+              <div class="relative flex items-center justify-center p-2.5 rounded-2xl bg-white/70 dark:bg-slate-800/80 shadow-sm border border-slate-200/60 dark:border-slate-700/60 group">
+                <svg viewBox="0 0 160 160" class="w-36 h-36 sm:w-40 sm:h-40 select-none drop-shadow-sm transition-transform duration-300 group-hover:scale-105">
+                  <defs>
+                    <linearGradient id="needleNorthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#38bdf8" />
+                      <stop offset="50%" stop-color="#0284c7" />
+                      <stop offset="100%" stop-color="#0369a1" />
+                    </linearGradient>
+                    <linearGradient id="needleSouthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#94a3b8" />
+                      <stop offset="50%" stop-color="#64748b" />
+                      <stop offset="100%" stop-color="#475569" />
+                    </linearGradient>
+                    <filter id="needleShadow" x="-30%" y="-30%" width="160%" height="160%">
+                      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.32" />
+                    </filter>
+                  </defs>
+                  <circle cx="80" cy="80" r="74" class="fill-slate-50/80 dark:fill-slate-900/60 stroke-slate-200 dark:stroke-slate-700/80" stroke-width="1.5" />
+                  <circle cx="80" cy="80" r="67" class="stroke-slate-300/70 dark:stroke-slate-700/60 fill-none" stroke-width="0.75" stroke-dasharray="2 3" />
+                  <circle cx="80" cy="80" r="54" class="stroke-slate-200/60 dark:stroke-slate-800 fill-none" stroke-width="0.5" />
+                  <line x1="80" y1="11" x2="80" y2="18" class="stroke-red-500" stroke-width="2.5" stroke-linecap="round" />
+                  <line x1="149" y1="80" x2="142" y2="80" class="stroke-slate-400 dark:stroke-slate-500" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="80" y1="149" x2="80" y2="142" class="stroke-slate-400 dark:stroke-slate-500" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="11" y1="80" x2="18" y2="80" class="stroke-slate-400 dark:stroke-slate-500" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="126" y1="34" x2="121" y2="39" class="stroke-slate-300 dark:stroke-slate-600" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="126" y1="126" x2="121" y2="121" class="stroke-slate-300 dark:stroke-slate-600" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="34" y1="126" x2="39" y2="121" class="stroke-slate-300 dark:stroke-slate-600" stroke-width="1.2" stroke-linecap="round" />
+                  <line x1="34" y1="34" x2="39" y2="39" class="stroke-slate-300 dark:stroke-slate-600" stroke-width="1.2" stroke-linecap="round" />
+                  <polygon points="80,24 85,75 80,80" class="fill-sky-500/25 dark:fill-sky-400/20" />
+                  <polygon points="80,24 75,75 80,80" class="fill-sky-600/15 dark:fill-sky-500/10" />
+                  <polygon points="80,136 75,85 80,80" class="fill-slate-400/20 dark:fill-slate-500/20" />
+                  <polygon points="80,136 85,85 80,80" class="fill-slate-500/15 dark:fill-slate-600/15" />
+                  <polygon points="136,80 85,85 80,80" class="fill-slate-400/20 dark:fill-slate-500/20" />
+                  <polygon points="136,80 85,75 80,80" class="fill-slate-500/15 dark:fill-slate-600/15" />
+                  <polygon points="24,80 75,75 80,80" class="fill-slate-400/20 dark:fill-slate-500/20" />
+                  <polygon points="24,80 75,85 80,80" class="fill-slate-500/15 dark:fill-slate-600/15" />
+                  <text x="80" y="22" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central" class="fill-red-500">N</text>
+                  <text x="139" y="80" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central" class="fill-slate-500 dark:fill-slate-400">E</text>
+                  <text x="80" y="138" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central" class="fill-slate-500 dark:fill-slate-400">S</text>
+                  <text x="21" y="80" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="central" class="fill-slate-500 dark:fill-slate-400">O</text>
+                  <text x="122" y="38" font-size="7.5" font-weight="600" text-anchor="middle" dominant-baseline="central" class="fill-slate-400/80 dark:fill-slate-500/80">NE</text>
+                  <text x="122" y="122" font-size="7.5" font-weight="600" text-anchor="middle" dominant-baseline="central" class="fill-slate-400/80 dark:fill-slate-500/80">SE</text>
+                  <text x="38" y="122" font-size="7.5" font-weight="600" text-anchor="middle" dominant-baseline="central" class="fill-slate-400/80 dark:fill-slate-500/80">SO</text>
+                  <text x="38" y="38" font-size="7.5" font-weight="600" text-anchor="middle" dominant-baseline="central" class="fill-slate-400/80 dark:fill-slate-500/80">NO</text>
+                  <g id="wind-compass-needle" class="wind-arrow-animated" filter="url(#needleShadow)">
+                    <path d="M 80,19 L 86,72 L 80,77 Z" fill="url(#needleNorthGrad)" />
+                    <path d="M 80,19 L 74,72 L 80,77 Z" fill="#0284c7" />
+                    <path d="M 80,126 L 85,88 L 80,83 Z" fill="url(#needleSouthGrad)" />
+                    <path d="M 80,126 L 75,88 L 80,83 Z" fill="#475569" />
+                    <polygon points="80,117 90,126 80,123" class="fill-slate-400 dark:fill-slate-500" />
+                    <polygon points="80,117 70,126 80,123" class="fill-slate-500 dark:fill-slate-600" />
+                    <circle cx="80" cy="80" r="8" class="fill-white dark:fill-slate-900 stroke-sky-500 dark:stroke-sky-400" stroke-width="2.5" />
+                    <circle cx="80" cy="80" r="3.5" class="fill-sky-500 dark:fill-sky-400" />
+                  </g>
+                </svg>
+                <div class="absolute -bottom-2 px-2.5 py-0.5 rounded-full bg-slate-900/85 dark:bg-slate-100/90 text-white dark:text-slate-900 text-[10px] font-bold tracking-wider font-mono shadow-sm">
+                  <span id="wind-rose-badge">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 dark:border-slate-700/50 pt-3">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase mb-2">Ráfagas Máximas Registradas</p>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                <span class="block text-slate-400 text-[10px]">Diaria</span>
+                <span class="font-bold text-slate-700 dark:text-slate-200"><span id="wl-hi-wind">--</span> km/h</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                <span class="block text-slate-400 text-[10px]">Mensual</span>
+                <span class="font-bold text-slate-700 dark:text-slate-200"><span id="wl-hi-m-wind">--</span> km/h</span>
+              </div>
+              <div class="bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                <span class="block text-slate-400 text-[10px]">Anual</span>
+                <span class="font-bold text-slate-700 dark:text-slate-200"><span id="wl-hi-y-wind">--</span> km/h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="wind" class="h-3.5 w-3.5 text-sky-500"></i> Velocidad y Ráfagas (km/h)
+            </span>
+            <span id="badge-wind-val" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartViento"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRESIÓN BAROMÉTRICA -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between transition-colors">
+        <div>
+          <h3 class="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-4">
+            <i data-feather="compass" class="h-5 w-5 text-indigo-500"></i> Presión Barométrica
+          </h3>
+
+          <div class="grid grid-cols-2 gap-3 text-sm mb-4">
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Presión Actual</p>
+              <p class="text-xl font-bold text-slate-900 dark:text-white"><span id="wl-bar">--</span> hPa</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tendencia (3 hs)</p>
+              <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-1"><span id="wl-bar-trend">--</span></p>
+            </div>
+          </div>
+
+          <table class="w-full text-xs text-left text-slate-600 dark:text-slate-300 mb-4">
+            <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-400 font-semibold uppercase">
+              <tr>
+                <th class="py-2 px-1">Período</th>
+                <th class="py-2 px-1 text-center">Mínima</th>
+                <th class="py-2 px-1 text-center">Máxima</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+              <tr>
+                <td class="py-2 font-medium">Diaria</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-low-bar">--</span> hPa</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-hi-bar">--</span> hPa</td>
+              </tr>
+              <tr class="text-[10px] text-slate-400">
+                <td class="py-1">A hs:</td>
+                <td class="py-1 text-center"><span id="wl-low-bar-time">--:--</span></td>
+                <td class="py-1 text-center"><span id="wl-hi-bar-time">--:--</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 font-medium">Mensual</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-low-m-bar">--</span> hPa</td>
+                <td class="py-2 text-center font-semibold"><span id="wl-hi-m-bar">--</span> hPa</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-feather="compass" class="h-3.5 w-3.5 text-indigo-500"></i> Evolución Barométrica (hPa)
+            </span>
+            <span id="badge-bar-val" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold font-mono">--</span>
+          </div>
+          <div class="h-44 w-full relative">
+            <canvas id="chartBarometro"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ADVERTENCIA DE SERVICIO -->
+    <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 px-4 py-3 rounded-2xl text-xs flex items-center gap-3">
+      <i data-feather="alert-circle" class="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0"></i>
+      <p>Datos sincronizados automáticamente desde <a href="https://www.ecowitt.net/home/share?authorize=13TK28&device_id=T2lNMWkzUElCMlpqbXRCMWNuN0FPUT09" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Ecowitt.net</a>. Eventuales demoras pueden deberse a cortes de energía o conectividad en la estación de campo.</p>
+    </div>
+
+  </main>
+
+  <!-- MODAL ACERCA DE / QUIÉNES SOMOS -->
+  <div id="info-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-700 relative max-h-[90vh] overflow-y-auto">
+
+      <button id="close-modal-btn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg transition-colors">
+        <i data-feather="x" class="h-6 w-6"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="p-3 bg-sky-500/10 text-sky-600 dark:text-sky-400 rounded-xl">
+          <i data-feather="help-circle" class="h-6 w-6"></i>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white">¿Quiénes Somos?</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Olmedo Agropecuaria S.A. — Red Agroclimática Ecowitt — Anta / Salta</p>
+        </div>
+      </div>
+
+      <div class="space-y-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Acerca de Olmedo Agropecuaria S.A.</h4>
+          <p>
+            Es una empresa de agronegocios a gran escala con sede en <b>Rosario de la Frontera (Salta)</b> y operaciones en el departamento <b>Anta</b>, el este salteño y otras provincias del norte argentino (como <b>Santiago del Estero, La Rioja y Formosa</b>).
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Actividades principales</h4>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><b>Agricultura extensiva:</b> Producción a gran escala de granos y oleaginosas, principalmente soja, maíz y poroto.</li>
+            <li><b>Ganadería:</b> Cría, recría y engorde de ganado bovino.</li>
+            <li><b>Gestión de tierras:</b> Administración y desarrollo productivo de grandes extensiones rurales propias y bajo esquemas de concesión o arrendamiento.</li>
+            <li><b>Logística y servicios:</b> Infraestructura propia de acopio, maquinaria agrícola y transporte de carga para sostener su operación.</li>
+          </ul>
+        </div>
+
+        <hr class="border-slate-100 dark:border-slate-700/60">
+
+        <div>
+          <h4 class="font-semibold text-slate-800 dark:text-slate-100 mb-1">Responsables, Operación y Gestión de la Red</h4>
+          <p class="mb-2">
+            <b>Germán Guanca</b>, Observador Meteorológico de Superficie (desde 2004), está a cargo del mantenimiento técnico, diagnóstico, calibración y captura de datos de las estaciones automáticas de la zona.
+          </p>
+          <p class="mb-2">
+            El <b>Lic. Hernán Elena</b>, especialista en SIG, coordina la integración de datos, el procesamiento de series climáticas y su publicación en geoportales (GEOINTA e IDESA).
+          </p>
+          <p>
+            Por su parte, el <b>Ing. Gustavo Ramírez</b> colabora en la gestión y articulación para la expansión de la red mediante la incorporación de nuevas estaciones meteorológicas.
+          </p>
+        </div>
+
+        <div class="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-800 space-y-1">
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Ficha Técnica de la Estación:</p>
+          <p class="text-xs">Olmedo Agropecuaria S.A. — Estación <b>Yatasto</b></p>
+          <p class="text-xs text-sky-600 dark:text-sky-400">Yatasto, Salta • Lat -25.604258 | Long -64.970725 • Altitud: 832 msnm</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Plataforma: Ecowitt (Estación Automática) • ID Ecowitt: 244338</p>
+          <p class="text-xs pt-1">
+            <a href="https://www.ecowitt.net/home/share?authorize=13TK28&device_id=T2lNMWkzUElCMlpqbXRCMWNuN0FPUT09" target="_blank" rel="noopener noreferrer" class="underline text-sky-600 dark:text-sky-400 hover:text-sky-500">
+              Ver estación en Ecowitt.net
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end">
+        <button id="confirm-modal-btn" class="px-5 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-xl transition-all">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700/60 py-8 mt-6 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+      <div class="flex justify-center items-center">
+        <a href="https://www.argentina.gob.ar/economia" target="_blank">
+          <img src="MECON-Agricultura-BLANCO.png" alt="Secretaría de Agricultura, Ganadería y Pesca" class="h-16 md:h-20 w-auto opacity-90 hover:opacity-100 transition" onerror="this.style.display='none'">
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPTS -->
+  <script>
+    feather.replace();
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+    function syncThemeIcons() {
+      if (document.documentElement.classList.contains('dark')) {
+        lightIcon.classList.remove('hidden');
+        darkIcon.classList.add('hidden');
+      } else {
+        darkIcon.classList.remove('hidden');
+        lightIcon.classList.add('hidden');
+      }
+      feather.replace();
+    }
+    syncThemeIcons();
+
+    themeToggleBtn.addEventListener('click', function() {
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+      syncThemeIcons();
+      actualizarTemaGraficos();
+    });
+
+    const infoModalBtn = document.getElementById('info-modal-btn');
+    const infoModal = document.getElementById('info-modal');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const confirmModalBtn = document.getElementById('confirm-modal-btn');
+    function openModal() { infoModal.classList.remove('hidden'); }
+    function closeModal() { infoModal.classList.add('hidden'); }
+    infoModalBtn.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    confirmModalBtn.addEventListener('click', closeModal);
+    infoModal.addEventListener('click', e => { if (e.target === infoModal) closeModal(); });
+
+    async function cargarCondicionesActuales() {
+      try {
+        const res = await fetch('current.json?t=' + new Date().getTime());
+        if (!res.ok) return;
+        const c = await res.json();
+
+        const setTxt = (id, val, suffix = '') => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.innerText = (val === null || val === undefined || val === '') ? '--' : `${val}${suffix}`;
+        };
+        const setNum = (id, val, dec = 1, suffix = '') => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.innerText = (val === null || val === undefined || isNaN(Number(val))) ? '--' : `${Number(val).toFixed(dec)}${suffix}`;
+        };
+
+        setTxt('wl-station-date', c.station_date);
+        setTxt('wl-station-time', c.station_time);
+        setTxt('wl-sunrise', c.sunrise);
+        setTxt('wl-sunset', c.sunset);
+
+        setNum('wl-temp-out', c.temp_out, 1);
+        setNum('wl-low-temp', c.low_outside_temp, 1);
+        setNum('wl-hi-temp', c.hi_outside_temp, 1);
+        setTxt('wl-low-temp-time', c.low_outside_temp_time);
+        setTxt('wl-hi-temp-time', c.hi_outside_temp_time);
+        setNum('wl-low-m-temp', c.low_monthly_outside_temp, 1);
+        setNum('wl-hi-m-temp', c.hi_monthly_outside_temp, 1);
+        setNum('wl-low-y-temp', c.low_yearly_outside_temp, 1, '°C');
+        setNum('wl-hi-y-temp', c.hi_yearly_outside_temp, 1, '°C');
+
+        setNum('wl-hum-out', c.hum_out, 0);
+        setNum('wl-low-hum', c.low_humidity, 0);
+        setNum('wl-hi-hum', c.hi_humidity, 0);
+        setTxt('wl-low-hum-time', c.low_hum_time);
+        setTxt('wl-hi-hum-time', c.hi_hum_time);
+        setNum('wl-low-m-hum', c.low_monthly_humidity, 0);
+        setNum('wl-hi-m-hum', c.hi_monthly_humidity, 0);
+        setNum('wl-low-y-hum', c.low_yearly_humidity, 0);
+        setNum('wl-hi-y-hum', c.hi_yearly_humidity, 0);
+
+        setNum('wl-wind-chill', c.wind_chill, 1);
+        setNum('wl-heat-index', c.heat_index, 1);
+        setNum('wl-dew-point', c.dew_point, 1);
+
+        setNum('wl-daily-rain', c.rain_day, 1);
+        setNum('wl-rain-rate', c.rain_rate, 1);
+        setNum('wl-storm-rain', c.rain_storm, 1);
+        setNum('wl-monthly-rain', c.rain_month, 1);
+        if (c.rain_year !== null && c.rain_year !== undefined) {
+          setNum('acumulado-anual-val', c.rain_year, 1, ' mm');
+        }
+
+        setNum('wl-solar-rad', c.solar_rad, 0);
+        setNum('wl-uv', c.uv, 1);
+        setNum('wl-daily-et', c.et_day, 2);
+        setNum('wl-monthly-et', c.et_month, 1);
+
+        setNum('wind-speed-main', c.wind_speed, 1);
+        setTxt('wind-dir-main', c.wind_dir || '---');
+        setTxt('wind-deg-main', c.wind_deg !== null && c.wind_deg !== undefined ? `${c.wind_deg}°` : '--°');
+        setTxt('davis-raw-speed', c.wind_speed);
+        setTxt('davis-raw-dir', c.wind_dir);
+        setTxt('davis-raw-deg', c.wind_deg);
+
+        setNum('wl-hi-wind', c.hi_wind_speed, 1);
+        setNum('wl-hi-m-wind', c.hi_monthly_wind_speed, 1);
+        setNum('wl-hi-y-wind', c.hi_yearly_wind_speed, 1);
+
+        setNum('wl-bar', c.bar, 1);
+        setTxt('wl-bar-trend', c.bar_trend);
+        setNum('wl-low-bar', c.low_barometer, 1);
+        setNum('wl-hi-bar', c.hi_barometer, 1);
+        setTxt('wl-low-bar-time', c.low_barometer_time);
+        setTxt('wl-hi-bar-time', c.hi_barometer_time);
+        setNum('wl-low-m-bar', c.low_monthly_barometer, 1);
+        setNum('wl-hi-m-bar', c.hi_monthly_barometer, 1);
+
+        const alertsBox = document.getElementById('sensor-alerts-container');
+        if (alertsBox && Array.isArray(c.sensor_alerts) && c.sensor_alerts.length > 0) {
+          alertsBox.innerHTML = c.sensor_alerts.map(msg => `
+            <div class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 px-4 py-2.5 rounded-2xl text-xs flex items-center gap-2.5">
+              <i data-feather="alert-triangle" class="h-4 w-4 text-rose-500 shrink-0"></i>
+              <span>${msg}</span>
+            </div>
+          `).join('');
+          alertsBox.classList.remove('hidden');
+          feather.replace();
+        } else if (alertsBox) {
+          alertsBox.classList.add('hidden');
+        }
+
+        if (c.wind_speed !== null && c.wind_speed !== undefined) {
+          actualizarRosaViento(c.wind_speed, c.wind_dir, c.wind_deg);
+        }
+      } catch (err) {
+        console.error("Error cargando current.json:", err);
+      }
+    }
+
+    async function cargarAcumuladoAnualNOAA() {
+      try {
+        let res = await fetch('NOAAYR.TXT?t=' + new Date().getTime());
+        if (!res.ok) return;
+        const text = await res.text();
+        const lines = text.split(/\r?\n/);
+        let enSeccion = false, sepCount = 0, val = null;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.includes('PRECIPITATION')) { enSeccion = true; sepCount = 0; continue; }
+          if (enSeccion && line.includes('WIND SPEED')) break;
+          if (enSeccion && line.includes('---------------------------------------------')) {
+            sepCount++;
+            if (sepCount === 2 && i + 1 < lines.length) {
+              const tokens = lines[i + 1].trim().split(/\s+/);
+              if (tokens.length > 0 && !isNaN(parseFloat(tokens[0]))) val = parseFloat(tokens[0]);
+              break;
+            }
+          }
+        }
+        if (val !== null && !isNaN(val)) {
+          const el = document.getElementById('acumulado-anual-val');
+          if (el && (el.innerText.includes('--') || parseFloat(el.innerText) === 0)) {
+            el.innerText = `${val.toFixed(1)} mm`;
+          }
+        }
+      } catch (err) {
+        console.error("Error al cargar NOAAYR.TXT:", err);
+      }
+    }
+
+    let datosCrudosDownld = [];
+    let rangoHorasActual = 24;
+    let chartTemp = null, chartHum = null, chartSensacion = null, chartLluvia = null, chartEtDew = null, chartViento = null, chartBarometro = null;
+
+    function getChartColors() {
+      const isDark = document.documentElement.classList.contains('dark');
+      return {
+        isDark,
+        textColor: isDark ? '#94a3b8' : '#64748b',
+        gridColor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.06)'
+      };
+    }
+
+    function actualizarTemaGraficos() {
+      const { textColor, gridColor } = getChartColors();
+      [chartTemp, chartHum, chartSensacion, chartLluvia, chartEtDew, chartViento, chartBarometro].forEach(ch => {
+        if (!ch) return;
+        if (ch.options.scales) {
+          ['x', 'y', 'y1'].forEach(k => {
+            if (ch.options.scales[k]) {
+              if (k !== 'y1') {
+                ch.options.scales[k].ticks.color = textColor;
+                ch.options.scales[k].grid.color = gridColor;
+              }
+              if (ch.options.scales[k].title && k !== 'y1') ch.options.scales[k].title.color = textColor;
+            }
+          });
+        }
+        if (ch.options.plugins?.legend) ch.options.plugins.legend.labels.color = textColor;
+        ch.update();
+      });
+    }
+
+    function parseDownld(text) {
+      const lines = text.split(/\r?\n/);
+      const rows = [];
+      let started = false;
+      for (const line of lines) {
+        if (!line || !line.trim()) continue;
+        if (line.startsWith('---')) { started = true; continue; }
+        if (!started) continue;
+        const p = line.trim().split(/\s+/);
+        if (p.length < 20) continue;
+        const toNum = v => (!v || v === '---' || isNaN(parseFloat(v))) ? null : parseFloat(v);
+        rows.push({
+          dateStr: p[0], timeStr: p[1],
+          tempOut: toNum(p[2]), hiTemp: toNum(p[3]), lowTemp: toNum(p[4]),
+          hum: toNum(p[5]), dewPt: toNum(p[6]),
+          windSpeed: toNum(p[7]), windDir: p[8] || '---',
+          hiWindSpeed: toNum(p[10]), hiWindDir: p[11] || '---',
+          windChill: toNum(p[12]), heatIndex: toNum(p[13]),
+          bar: toNum(p[16]), rain: toNum(p[17]), rainRate: toNum(p[18]),
+          solarRad: toNum(p[19]),
+          et: toNum(p[p.length - 5]) || 0
+        });
+      }
+      return rows;
+    }
+
+    function cambiarRangoHoras(horas) {
+      rangoHorasActual = horas;
+      const b24 = document.getElementById('btn-rango-24h');
+      const b48 = document.getElementById('btn-rango-48h');
+      const onCls = 'px-2.5 py-1 rounded-lg bg-sky-500 text-white shadow-sm transition-all text-xs font-semibold';
+      const offCls = 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800 transition-all text-xs font-semibold';
+      if (b24 && b48) {
+        b24.className = horas === 24 ? onCls : offCls;
+        b48.className = horas === 48 ? onCls : offCls;
+      }
+      renderTodosLosGraficos();
+    }
+
+    function getDatosFiltrados() {
+      if (!datosCrudosDownld.length) return [];
+      return rangoHorasActual === 24 ? datosCrudosDownld.slice(-48) : datosCrudosDownld;
+    }
+
+    function renderTodosLosGraficos() {
+      const rows = getDatosFiltrados();
+      if (!rows.length) return;
+      const { textColor, gridColor } = getChartColors();
+      const labels = rows.map(r => r.timeStr);
+      const baseOpts = (yBeginZero = false, extraTitle = null) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: textColor, font: { size: 10 } } },
+          tooltip: {
+            callbacks: { title: items => `${rows[items[0].dataIndex].dateStr} ${rows[items[0].dataIndex].timeStr} hs` }
+          }
+        },
+        scales: {
+          x: { ticks: { color: textColor, font: { size: 9 }, maxTicksLimit: 8 }, grid: { color: gridColor } },
+          y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor }, beginAtZero: yBeginZero, ...(extraTitle ? { title: { display: true, text: extraTitle, color: textColor, font: { size: 9 } } } : {}) }
+        }
+      });
+
+      const lastVal = arr => arr.filter(v => v !== null).pop();
+      const temps = rows.map(r => r.tempOut);
+      const dews = rows.map(r => r.dewPt);
+      const lt = lastVal(temps);
+      if (lt !== undefined) document.getElementById('badge-temp-val').innerText = `${lt.toFixed(1)} °C`;
+      if (chartTemp) chartTemp.destroy();
+      chartTemp = new Chart(document.getElementById('chartTemp'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Temp. (°C)', data: temps, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 0 },
+          { label: 'Rocío (°C)', data: dews, borderColor: '#06b6d4', borderDash: [3, 3], tension: 0.3, borderWidth: 1.5, pointRadius: 0 }
+        ]},
+        options: baseOpts(false)
+      });
+
+      const hums = rows.map(r => r.hum);
+      const lh = lastVal(hums);
+      if (lh !== undefined) document.getElementById('badge-hum-val').innerText = `${lh.toFixed(0)}%`;
+      if (chartHum) chartHum.destroy();
+      chartHum = new Chart(document.getElementById('chartHum'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Humedad (%)', data: hums, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.12)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 0 }
+        ]},
+        options: { ...baseOpts(true), scales: { ...baseOpts(true).scales, y: { min: 0, max: 100, ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor } } } }
+      });
+
+      const wcs = rows.map(r => r.windChill);
+      const his = rows.map(r => r.heatIndex);
+      const lhi = lastVal(his);
+      if (lhi !== undefined) document.getElementById('badge-sens-val').innerText = `${lhi.toFixed(1)} °C`;
+      if (chartSensacion) chartSensacion.destroy();
+      chartSensacion = new Chart(document.getElementById('chartSensacion'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Feels Like (°C)', data: his, borderColor: '#f97316', tension: 0.3, borderWidth: 2, pointRadius: 0 },
+          { label: 'Wind Chill (°C)', data: wcs, borderColor: '#10b981', borderDash: [3, 3], tension: 0.3, borderWidth: 1.5, pointRadius: 0 }
+        ]},
+        options: baseOpts(false)
+      });
+
+      const rains = rows.map(r => r.rain || 0);
+      const rainRates = rows.map(r => r.rainRate || 0);
+      const totRain = rains.reduce((a, b) => a + b, 0);
+      document.getElementById('badge-rain-val').innerText = `${totRain.toFixed(1)} mm`;
+      if (chartLluvia) chartLluvia.destroy();
+      chartLluvia = new Chart(document.getElementById('chartLluvia'), {
+        data: { labels, datasets: [
+          { type: 'bar', label: 'Lluvia (mm)', data: rains, backgroundColor: '#0284c7', borderRadius: 3 },
+          { type: 'line', label: 'Intensidad (mm/h)', data: rainRates, borderColor: '#f43f5e', tension: 0.3, borderWidth: 1.5, pointRadius: 0, yAxisID: 'y1' }
+        ]},
+        options: {
+          ...baseOpts(true, 'mm'),
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 9 }, maxTicksLimit: 8 }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor }, beginAtZero: true },
+            y1: { position: 'right', ticks: { color: '#f43f5e', font: { size: 9 } }, grid: { drawOnChartArea: false }, beginAtZero: true }
+          }
+        }
+      });
+
+      const ets = rows.map(r => r.et || 0);
+      let acc = 0, prevDate = null;
+      const etAcc = rows.map(r => { if (r.dateStr !== prevDate) { acc = 0; prevDate = r.dateStr; } acc += (r.et || 0); return Number(acc.toFixed(2)); });
+      const lastDate = rows[rows.length - 1].dateStr;
+      const etHoy = rows.filter(r => r.dateStr === lastDate).reduce((a, r) => a + (r.et || 0), 0);
+      document.getElementById('badge-et-val').innerText = `ET Hoy: ${etHoy.toFixed(2)} mm`;
+      if (chartEtDew) chartEtDew.destroy();
+      chartEtDew = new Chart(document.getElementById('chartEtDew'), {
+        data: { labels, datasets: [
+          { type: 'line', label: 'ET Acum. Día (mm)', data: etAcc, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, borderWidth: 2, tension: 0.3, pointRadius: 0, yAxisID: 'y' },
+          { type: 'bar', label: 'ET Intervalo (mm)', data: ets, backgroundColor: 'rgba(52,211,153,0.45)', borderRadius: 2, yAxisID: 'y' },
+          { type: 'line', label: 'Rocío (°C)', data: dews, borderColor: '#06b6d4', borderDash: [3, 3], borderWidth: 1.5, tension: 0.3, pointRadius: 0, yAxisID: 'y1' }
+        ]},
+        options: {
+          ...baseOpts(true, 'ET (mm)'),
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 9 }, maxTicksLimit: 8 }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor }, beginAtZero: true },
+            y1: { position: 'right', ticks: { color: '#06b6d4', font: { size: 9 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      const speeds = rows.map(r => r.windSpeed);
+      const gusts = rows.map(r => r.hiWindSpeed);
+      const lw = lastVal(speeds);
+      const ld = rows.slice().reverse().find(r => r.windDir && r.windDir !== '---');
+      if (lw !== undefined) document.getElementById('badge-wind-val').innerText = `${lw.toFixed(1)} km/h ${ld ? '(' + ld.windDir + ')' : ''}`;
+      if (chartViento) chartViento.destroy();
+      chartViento = new Chart(document.getElementById('chartViento'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Ráfaga Máx (km/h)', data: gusts, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.12)', fill: true, borderWidth: 2, tension: 0.3, pointRadius: 0 },
+          { label: 'Velocidad Media (km/h)', data: speeds, borderColor: '#0d9488', borderDash: [3, 3], borderWidth: 1.8, tension: 0.3, pointRadius: 0 }
+        ]},
+        options: baseOpts(true)
+      });
+
+      const bars = rows.map(r => r.bar);
+      const validBars = bars.filter(v => v !== null && v > 0);
+      const minB = validBars.length ? Math.min(...validBars) : 950;
+      const maxB = validBars.length ? Math.max(...validBars) : 970;
+      const lb = validBars.length ? validBars[validBars.length - 1] : null;
+      if (lb !== null) document.getElementById('badge-bar-val').innerText = `${lb.toFixed(1)} hPa`;
+      if (chartBarometro) chartBarometro.destroy();
+      chartBarometro = new Chart(document.getElementById('chartBarometro'), {
+        type: 'line',
+        data: { labels, datasets: [
+          { label: 'Presión (hPa)', data: bars, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.12)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 0 }
+        ]},
+        options: {
+          ...baseOpts(false),
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 9 }, maxTicksLimit: 8 }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor, font: { size: 9 } }, grid: { color: gridColor }, min: Math.floor(minB - 1), max: Math.ceil(maxB + 1) }
+          }
+        }
+      });
+
+      feather.replace();
+    }
+
+    async function cargarDatosDownld() {
+      const icon = document.getElementById('icon-refresh-dash');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        let res = await fetch('downld02.txt?t=' + new Date().getTime());
+        if (!res.ok) res = await fetch('downld08.txt?t=' + new Date().getTime());
+        if (res.ok) {
+          datosCrudosDownld = parseDownld(await res.text());
+          renderTodosLosGraficos();
+        }
+      } catch (err) {
+        console.error("Error cargando downld02.txt:", err);
+      } finally {
+        setTimeout(() => { if (icon) icon.classList.remove('animate-spin'); }, 400);
+      }
+    }
+
+    const RUMBOS_METEO = {
+      'N': { deg: 0, nombre: 'Viento del Norte' }, 'NNE': { deg: 22.5, nombre: 'Viento del Norte-Noreste' },
+      'NE': { deg: 45, nombre: 'Viento del Noreste' }, 'ENE': { deg: 67.5, nombre: 'Viento del Este-Noreste' },
+      'E': { deg: 90, nombre: 'Viento del Este' }, 'ESE': { deg: 112.5, nombre: 'Viento del Este-Sureste' },
+      'SE': { deg: 135, nombre: 'Viento del Sureste' }, 'SSE': { deg: 157.5, nombre: 'Viento del Sur-Sureste' },
+      'S': { deg: 180, nombre: 'Viento del Sur' }, 'SSW': { deg: 202.5, nombre: 'Viento del Sur-Suroeste' },
+      'SSO': { deg: 202.5, nombre: 'Viento del Sur-Suroeste' }, 'SW': { deg: 225, nombre: 'Viento del Suroeste' },
+      'SO': { deg: 225, nombre: 'Viento del Suroeste' }, 'WSW': { deg: 247.5, nombre: 'Viento del Oeste-Suroeste' },
+      'OSO': { deg: 247.5, nombre: 'Viento del Oeste-Suroeste' }, 'W': { deg: 270, nombre: 'Viento del Oeste' },
+      'O': { deg: 270, nombre: 'Viento del Oeste' }, 'WNW': { deg: 292.5, nombre: 'Viento del Oeste-Noroeste' },
+      'ONO': { deg: 292.5, nombre: 'Viento del Oeste-Noroeste' }, 'NW': { deg: 315, nombre: 'Viento del Noroeste' },
+      'NO': { deg: 315, nombre: 'Viento del Noroeste' }, 'NNW': { deg: 337.5, nombre: 'Viento del Norte-Noroeste' },
+      'NNO': { deg: 337.5, nombre: 'Viento del Norte-Noroeste' }
+    };
+
+    function getBeaufortDesc(kmh) {
+      if (kmh === null || isNaN(kmh) || kmh < 0.5) return 'Calma';
+      if (kmh <= 5) return 'Ventolina (0.5 a 5 km/h)';
+      if (kmh <= 11) return 'Brisa muy débil (6 a 11 km/h)';
+      if (kmh <= 19) return 'Brisa ligera (12 a 19 km/h)';
+      if (kmh <= 28) return 'Brisa moderada (20 a 28 km/h)';
+      if (kmh <= 38) return 'Brisa fresca (29 a 38 km/h)';
+      if (kmh <= 49) return 'Brisa fuerte (39 a 49 km/h)';
+      if (kmh <= 61) return 'Viento fuerte (50 a 61 km/h)';
+      if (kmh <= 74) return 'Viento muy fuerte (62 a 74 km/h)';
+      if (kmh <= 88) return 'Temporal / Tormenta (75 a 88 km/h)';
+      return 'Temporal duro (> 88 km/h)';
+    }
+
+    function actualizarRosaViento(speedVal, dirStr, degVal) {
+      let speed = parseFloat(speedVal);
+      let sector = (dirStr || '').trim().toUpperCase();
+      let degrees = parseFloat(degVal);
+      if (isNaN(degrees) && sector && RUMBOS_METEO[sector]) degrees = RUMBOS_METEO[sector].deg;
+      if ((!sector || sector === '---') && !isNaN(degrees)) {
+        const rumbos = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+        sector = rumbos[Math.round(((degrees % 360) / 22.5)) % 16];
+      }
+      if (isNaN(degrees)) degrees = 0;
+      document.getElementById('wind-beaufort-desc').innerText = !isNaN(speed) ? getBeaufortDesc(speed) : 'Calma';
+      const ri = RUMBOS_METEO[sector];
+      document.getElementById('wind-dir-friendly').innerText = ri ? ri.nombre : (sector ? `Viento del sector ${sector}` : 'Sector variable');
+      document.getElementById('wind-deg-main').innerText = `${Math.round(degrees)}°`;
+      document.getElementById('wind-rose-badge').innerText = `${sector || '--'} ${Math.round(degrees)}°`;
+      const needle = document.getElementById('wind-compass-needle');
+      if (needle) {
+        needle.classList.remove('wind-arrow-breathing');
+        needle.style.setProperty('--wind-angle', `${degrees}deg`);
+        needle.style.transform = `rotate(${degrees}deg)`;
+        setTimeout(() => needle.classList.add('wind-arrow-breathing'), 1250);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      cargarCondicionesActuales();
+      cargarDatosDownld();
+      cargarAcumuladoAnualNOAA();
+    });
+  </script>
+</body>
+</html>

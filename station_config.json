@@ -1,0 +1,19 @@
+{
+  "folder": "yatasto",
+  "authorize": "13TK28",
+  "device_id": "T2lNMWkzUElCMlpqbXRCMWNuN0FPUT09",
+  "share_id": "244338",
+  "name": "Yatasto",
+  "short_name": "Yatasto",
+  "organization": "Olmedo Agropecuaria S.A.",
+  "city": "Yatasto",
+  "province": "Salta",
+  "location_label": "Yatasto, Salta",
+  "latitude": -25.604258,
+  "longitude": -64.970725,
+  "elevation_m": 832,
+  "model": "Ecowitt (Estación Automática)",
+  "gateway_type": "Ecowitt Share",
+  "ecowitt_url": "https://www.ecowitt.net/home/share?authorize=13TK28&device_id=T2lNMWkzUElCMlpqbXRCMWNuN0FPUT09",
+  "notes": "Presión atmosférica ~913 hPa coherente con altitud de 832 msnm."
+}

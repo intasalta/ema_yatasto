@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resumen Climatológico NOAA - Yatasto (Olmedo Agropecuaria)</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+
+  <script>
+    if (localStorage.theme === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col justify-between transition-colors duration-300">
+
+  <!-- HEADER INSTITUCIONAL -->
+  <header class="bg-gradient-to-r from-[#0B7BAF] via-[#08618B] to-[#054869] text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center space-x-4">
+        <img src="./logo_inta.png" alt="Logo INTA" class="h-14 bg-white p-1 rounded-lg shadow-md transition-transform hover:scale-105" onerror="this.style.display='none'">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Estación Meteorológica Automática</h1>
+          <p class="text-blue-200 text-xs font-medium">Olmedo Agropecuaria S.A. — Yatasto (Yatasto, Salta)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:block text-right text-xs bg-black/20 backdrop-blur-md p-2.5 rounded-xl border border-white/10">
+          <p class="font-semibold text-blue-100 flex items-center justify-end gap-1">
+            <i data-feather="map-pin" class="h-3.5 w-3.5 text-sky-300"></i> Lat -25.604258 | Long -64.970725
+          </p>
+          <p class="text-blue-200 text-[11px] mt-0.5">Altitud: 832 msnm | Ecowitt (Estación Automática) (ID 244338)</p>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="Cambiar Tema" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 border border-white/20 transition-all">
+          <i id="theme-toggle-dark-icon" data-feather="moon" class="hidden h-5 w-5"></i>
+          <i id="theme-toggle-light-icon" data-feather="sun" class="hidden h-5 w-5 text-amber-300"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVBAR Y PESTAÑAS -->
+    <nav class="bg-black/20 backdrop-blur-md border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between overflow-x-auto py-2 text-xs font-medium gap-2 no-scrollbar whitespace-nowrap">
+          <div class="flex items-center gap-2">
+            <a href="index.html" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm">
+              <i data-feather="home" class="h-3.5 w-3.5"></i> Principal
+            </a>
+            <a href="datos_diarios.xlsx" download class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm">
+              <i data-feather="download" class="h-3.5 w-3.5 text-emerald-300"></i> Histórico Diario (XLSX)
+            </a>
+            <a href="ecowitt_diario.xls" download class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all shadow-sm">
+              <i data-feather="file-text" class="h-3.5 w-3.5 text-sky-300"></i> Ecowitt Crudo (XLS)
+            </a>
+          </div>
+
+          <div class="flex items-center bg-black/30 p-0.5 rounded-lg border border-white/15 text-xs font-semibold gap-1">
+            <button id="tab-btn-mes" onclick="cambiarPestana('mes')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-500 text-white shadow-sm transition-all">
+              <i data-feather="calendar" class="h-3.5 w-3.5"></i> Mes en Curso
+            </button>
+            <button id="tab-btn-anio" onclick="cambiarPestana('anio')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-blue-100 hover:text-white hover:bg-white/10 transition-all">
+              <i data-feather="trending-up" class="h-3.5 w-3.5"></i> Año en Curso
+            </button>
+            <button id="tab-btn-todo" onclick="cambiarPestana('todo')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-blue-100 hover:text-white hover:bg-white/10 transition-all">
+              <i data-feather="layers" class="h-3.5 w-3.5"></i> Vista Completa
+            </button>
+            <button onclick="cargarReportes()" title="Actualizar datos" class="p-1 rounded-md text-blue-200 hover:text-white hover:bg-white/15 transition-all border-l border-white/15 pl-1.5">
+              <i id="icon-refresh" data-feather="refresh-cw" class="h-3.5 w-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10">
+
+    <!-- SECCIÓN 1: MES EN CURSO (NOAAMO.TXT) -->
+    <section id="seccion-mes" class="space-y-6 transition-all duration-300">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 mb-1 border border-sky-200 dark:border-sky-800">
+            <i data-feather="calendar" class="h-3.5 w-3.5"></i> Reporte Mensual
+          </div>
+          <h2 id="titulo-mes" class="text-2xl font-bold text-slate-800 dark:text-white">Resumen Climatológico Mensual</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Evolución meteorológica diaria del mes en curso (Yatasto).</p>
+        </div>
+        <span id="badge-dias-mes" class="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 font-medium text-slate-600 dark:text-slate-300">Cargando datos...</span>
+      </div>
+
+      <!-- KPIs Mensuales -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-red-500">
+          <div class="flex items-center justify-between text-red-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Máxima</span><i data-feather="arrow-up-right" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-tmax" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p id="kpi-mes-tmax-date" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Día: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-blue-500">
+          <div class="flex items-center justify-between text-blue-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Mínima</span><i data-feather="arrow-down-right" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-tmin" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p id="kpi-mes-tmin-date" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Día: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-amber-500">
+          <div class="flex items-center justify-between text-amber-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Media</span><i data-feather="thermometer" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-tmean" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Media del período</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-sky-500">
+          <div class="flex items-center justify-between text-sky-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Lluvia Total</span><i data-feather="cloud-rain" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-rain-total" class="text-2xl font-black text-slate-800 dark:text-white">-- mm</span></div>
+          <p id="kpi-mes-rain-days" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">-- días con lluvia</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-indigo-500">
+          <div class="flex items-center justify-between text-indigo-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Máx. Lluvia 24h</span><i data-feather="droplet" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-rain-max" class="text-2xl font-black text-slate-800 dark:text-white">-- mm</span></div>
+          <p id="kpi-mes-rain-max-date" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Fecha: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-emerald-500">
+          <div class="flex items-center justify-between text-emerald-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Racha Máx</span><i data-feather="wind" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-mes-wind-max" class="text-2xl font-black text-slate-800 dark:text-white">-- km/h</span></div>
+          <p id="kpi-mes-wind-details" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Día: -- | Dir: --</p>
+        </div>
+      </div>
+
+      <!-- Gráficos del Mes -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="trending-up" class="text-red-500 h-4 w-4"></i> Evolución Térmica Diaria (°C)</h3>
+            <span class="text-[11px] text-slate-400">Máx, Mín y Media</span>
+          </div>
+          <div class="h-72 w-full"><canvas id="chartMensualTemp"></canvas></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="bar-chart-2" class="text-sky-500 h-4 w-4"></i> Precipitaciones Diarias (mm)</h3>
+            <span class="text-[11px] text-slate-400">Acumulado por día</span>
+          </div>
+          <div class="h-72 w-full"><canvas id="chartMensualLluvia"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Hietograma 8 Días (Plotly) -->
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/50 pb-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 mb-1 border border-sky-200 dark:border-sky-800">
+              <i data-feather="clock" class="h-3 w-3"></i> Monitoreo Agrometeorológico Continuo (8 Días)
+            </div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-white flex items-center gap-2">
+              <i data-feather="cloud-drizzle" class="text-sky-500 h-5 w-5"></i> Intensidad de Lluvia, ET Estimada y Radiación Solar
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Hietograma multivariable. Utilizá la barra inferior para zoom/desplazamiento.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold">
+            <div class="bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60"><span class="text-slate-400 text-[10px] block uppercase">Lluvia Acum.</span><span id="hieto-kpi-cum" class="text-sky-600 dark:text-sky-400 font-bold text-sm">-- mm</span></div>
+            <div class="bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60"><span class="text-slate-400 text-[10px] block uppercase">Pico Intensidad</span><span id="hieto-kpi-peak" class="text-red-500 font-bold text-sm">-- mm/h</span></div>
+            <div class="bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60"><span class="text-slate-400 text-[10px] block uppercase">ET Acumulada</span><span id="hieto-kpi-et" class="text-emerald-500 font-bold text-sm">-- mm</span></div>
+            <div class="bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60"><span class="text-slate-400 text-[10px] block uppercase">Máx Rad. Solar</span><span id="hieto-kpi-rad" class="text-amber-500 font-bold text-sm">-- W/m²</span></div>
+          </div>
+        </div>
+        <div id="chartHietograma" class="w-full h-[480px]"></div>
+      </div>
+
+      <!-- Viento Diario -->
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="wind" class="text-emerald-500 h-4 w-4"></i> Régimen de Viento Diario (km/h)</h3>
+          <span class="text-[11px] text-slate-400">Velocidad media y ráfaga máxima</span>
+        </div>
+        <div class="h-60 w-full"><canvas id="chartMensualViento"></canvas></div>
+      </div>
+
+      <!-- Tabla Mensual -->
+      <details class="group bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden">
+        <summary class="flex items-center justify-between p-4 cursor-pointer font-bold text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/30">
+          <span class="flex items-center gap-2"><i data-feather="table" class="h-4 w-4 text-sky-500"></i> Ver Tabla de Datos Diarios del Mes</span>
+          <i data-feather="chevron-down" class="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180"></i>
+        </summary>
+        <div class="p-4 border-t border-slate-200 dark:border-slate-700/60 overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+            <thead class="bg-slate-50 dark:bg-slate-900/60 uppercase font-semibold text-slate-400 text-[10px] tracking-wider">
+              <tr>
+                <th class="px-3 py-2">Día</th><th class="px-3 py-2">T. Media (°C)</th><th class="px-3 py-2">T. Máx (°C)</th>
+                <th class="px-3 py-2">Hora Máx</th><th class="px-3 py-2">T. Mín (°C)</th><th class="px-3 py-2">Hora Mín</th>
+                <th class="px-3 py-2">Lluvia (mm)</th><th class="px-3 py-2">Viento Med</th><th class="px-3 py-2">Ráfaga</th><th class="px-3 py-2">Dir Dom</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-mes-tbody" class="divide-y divide-slate-100 dark:divide-slate-700/40 font-mono">
+              <tr><td colspan="10" class="text-center py-4 text-slate-400">Cargando datos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- SECCIÓN DESCARGAS: PLANILLAS EXCEL E INFORMES PDF -->
+    <section id="seccion-descargas" class="space-y-4 transition-all duration-300">
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 dark:border-slate-700/50 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 mb-1 border border-emerald-200 dark:border-emerald-800">
+              <i data-feather="download" class="h-3.5 w-3.5"></i> Descargas de Datos Históricos (Excel)
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white">Series Descargables — Yatasto</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Planillas generadas automáticamente desde la base histórica Ecowitt.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <a href="downld02.xlsx" download class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all">
+            <div><p class="font-bold text-slate-800 dark:text-white">Últimas 48 hs</p><p class="text-[11px] text-slate-400">downld02.xlsx (Excel)</p></div>
+            <i data-feather="download" class="h-4 w-4 text-emerald-500"></i>
+          </a>
+          <a href="downld08.xlsx" download class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all">
+            <div><p class="font-bold text-slate-800 dark:text-white">Últimos 8 días</p><p class="text-[11px] text-slate-400">downld08.xlsx (Excel)</p></div>
+            <i data-feather="download" class="h-4 w-4 text-emerald-500"></i>
+          </a>
+          <a href="datos_diarios.xlsx" download class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all">
+            <div><p class="font-bold text-slate-800 dark:text-white">Histórico Diario</p><p class="text-[11px] text-slate-400">datos_diarios.xlsx (Excel)</p></div>
+            <i data-feather="download" class="h-4 w-4 text-emerald-500"></i>
+          </a>
+          <a href="ecowitt_diario.xls" download class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 hover:border-sky-500 transition-all">
+            <div><p class="font-bold text-slate-800 dark:text-white">Último Día Ecowitt</p><p class="text-[11px] text-slate-400">ecowitt_diario.xls (5 min)</p></div>
+            <i data-feather="file-text" class="h-4 w-4 text-sky-500"></i>
+          </a>
+        </div>
+
+        <hr class="border-slate-100 dark:border-slate-700/60">
+
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 mb-1 border border-rose-200 dark:border-rose-800">
+              <i data-feather="file-text" class="h-3.5 w-3.5"></i> Informes Oficiales en PDF
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">Historial de Resúmenes Mensuales (NOAA)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Descarga directa de balances climatológicos mensuales en PDF de Yatasto.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <i data-feather="archive" class="h-4 w-4 text-rose-500"></i>
+            <span id="badge-total-informes">0 informes disponibles</span>
+          </div>
+        </div>
+
+        <div id="contenedor-informes-pdf" class="space-y-4">
+          <div class="text-center py-6 text-slate-400 text-xs">Cargando historial de informes...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: AÑO EN CURSO (NOAAYR.TXT) -->
+    <section id="seccion-anio" class="space-y-6 transition-all duration-300 pt-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 mb-1 border border-amber-200 dark:border-amber-800">
+            <i data-feather="calendar" class="h-3.5 w-3.5"></i> Balance Agroclimático Anual
+          </div>
+          <h2 id="titulo-anio" class="text-2xl font-bold text-slate-800 dark:text-white">Resumen Climatológico Anual</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Registro acumulado mes a mes durante el ciclo anual.</p>
+        </div>
+        <span id="badge-meses-anio" class="text-xs px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 font-medium text-slate-600 dark:text-slate-300">Cargando datos...</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-sky-500">
+          <div class="flex items-center justify-between text-sky-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Lluvia Anual</span><i data-feather="cloud-rain" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-yr-rain-total" class="text-2xl font-black text-slate-800 dark:text-white">-- mm</span></div>
+          <p id="kpi-yr-rain-maxday" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Máx 24h: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-red-500">
+          <div class="flex items-center justify-between text-red-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Máxima Anual</span><i data-feather="thermometer" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-yr-tmax" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p id="kpi-yr-tmax-date" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Mes: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-blue-500">
+          <div class="flex items-center justify-between text-blue-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Mínima Anual</span><i data-feather="thermometer" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-yr-tmin" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p id="kpi-yr-tmin-date" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Mes: --</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-amber-500">
+          <div class="flex items-center justify-between text-amber-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">T. Media Anual</span><i data-feather="thermometer" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-yr-tmean" class="text-2xl font-black text-slate-800 dark:text-white">-- °C</span></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Promedio anual</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-orange-500">
+          <div class="flex items-center justify-between text-orange-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Días ≥ 32°C / ≤ 0°C</span><i data-feather="sun" class="h-4 w-4"></i></div>
+          <div class="my-2 flex items-baseline gap-1"><span id="kpi-yr-days-heat" class="text-2xl font-black text-slate-800 dark:text-white">--</span><span class="text-xs text-slate-400">/</span><span id="kpi-yr-days-frost" class="text-lg font-bold text-sky-500">--</span></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Días calor / Heladas</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between border-l-4 border-l-emerald-500">
+          <div class="flex items-center justify-between text-emerald-500"><span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Racha Anual</span><i data-feather="wind" class="h-4 w-4"></i></div>
+          <div class="my-2"><span id="kpi-yr-wind-max" class="text-2xl font-black text-slate-800 dark:text-white">-- km/h</span></div>
+          <p id="kpi-yr-wind-details" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Mes: -- | Dir: --</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="cloud-rain" class="text-sky-500 h-4 w-4"></i> Precipitaciones por Mes (mm) y Acumuladas</h3>
+          </div>
+          <div class="h-72 w-full"><canvas id="chartAnualLluvia"></canvas></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="activity" class="text-amber-500 h-4 w-4"></i> Régimen Térmico Mensual (°C)</h3>
+          </div>
+          <div class="h-72 w-full"><canvas id="chartAnualTemp"></canvas></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="wind" class="text-emerald-500 h-4 w-4"></i> Viento Medio y Ráfagas Máximas por Mes (km/h)</h3>
+        </div>
+        <div class="h-60 w-full"><canvas id="chartAnualViento"></canvas></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2"><i data-feather="calendar" class="h-4 w-4 text-amber-500"></i> Tabla Climatológica Anual Completa</h3>
+          <span class="text-[11px] text-slate-400 font-medium">Olmedo Agropecuaria S.A. — Yatasto</span>
+        </div>
+        <div class="overflow-x-auto p-4">
+          <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+            <thead class="bg-slate-50 dark:bg-slate-900/60 uppercase font-semibold text-slate-400 text-[10px] tracking-wider">
+              <tr>
+                <th class="px-3 py-2">Mes</th><th class="px-3 py-2">Med. Máx</th><th class="px-3 py-2">Med. Mín</th><th class="px-3 py-2">Media</th>
+                <th class="px-3 py-2">Extremo Alto</th><th class="px-3 py-2">Extremo Bajo</th><th class="px-3 py-2">Días ≥ 32°C</th>
+                <th class="px-3 py-2">Lluvia Total</th><th class="px-3 py-2">Máx Día</th><th class="px-3 py-2">Días Lluvia</th>
+                <th class="px-3 py-2">Viento Med</th><th class="px-3 py-2">Ráfaga Máx</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-anio-tbody" class="divide-y divide-slate-100 dark:divide-slate-700/40 font-mono">
+              <tr><td colspan="12" class="text-center py-4 text-slate-400">Cargando datos...</td></tr>
+            </tbody>
+            <tfoot id="tabla-anio-tfoot" class="bg-slate-100 dark:bg-slate-900/80 font-bold text-slate-800 dark:text-white font-mono border-t-2 border-slate-300 dark:border-slate-700"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700/60 py-8 mt-6 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+      <div class="flex justify-center items-center">
+        <a href="https://www.argentina.gob.ar/economia" target="_blank">
+          <img src="MECON-Agricultura-BLANCO.png" alt="Secretaría de Agricultura, Ganadería y Pesca" class="h-16 md:h-20 w-auto opacity-90 hover:opacity-100 transition" onerror="this.style.display='none'">
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    feather.replace();
+    const mesesMap = { 'JAN':'Enero','FEB':'Febrero','MAR':'Marzo','APR':'Abril','MAY':'Mayo','JUN':'Junio','JUL':'Julio','AUG':'Agosto','SEP':'Septiembre','OCT':'Octubre','NOV':'Noviembre','DEC':'Diciembre' };
+    const mesesNombresArray = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+    const MESES_CALENDARIO = [
+      {num:1,nombre:'Enero'},{num:2,nombre:'Febrero'},{num:3,nombre:'Marzo'},{num:4,nombre:'Abril'},
+      {num:5,nombre:'Mayo'},{num:6,nombre:'Junio'},{num:7,nombre:'Julio'},{num:8,nombre:'Agosto'},
+      {num:9,nombre:'Septiembre'},{num:10,nombre:'Octubre'},{num:11,nombre:'Noviembre'},{num:12,nombre:'Diciembre'}
+    ];
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+    function syncThemeIcons() {
+      if (document.documentElement.classList.contains('dark')) { lightIcon.classList.remove('hidden'); darkIcon.classList.add('hidden'); }
+      else { darkIcon.classList.remove('hidden'); lightIcon.classList.add('hidden'); }
+      feather.replace();
+    }
+    syncThemeIcons();
+    themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeIcons();
+      actualizarTemaGraficos();
+    });
+
+    function cambiarPestana(vista) {
+      const sMes = document.getElementById('seccion-mes');
+      const sAnio = document.getElementById('seccion-anio');
+      const sDesc = document.getElementById('seccion-descargas');
+      const btns = { mes: document.getElementById('tab-btn-mes'), anio: document.getElementById('tab-btn-anio'), todo: document.getElementById('tab-btn-todo') };
+      Object.values(btns).forEach(b => { b.classList.remove('bg-sky-500','text-white','shadow-sm'); b.classList.add('text-blue-100'); });
+      btns[vista].classList.add('bg-sky-500','text-white','shadow-sm');
+      btns[vista].classList.remove('text-blue-100');
+      sMes.classList.toggle('hidden', vista === 'anio');
+      sAnio.classList.toggle('hidden', vista === 'mes');
+      sDesc.classList.toggle('hidden', vista === 'anio');
+      setTimeout(() => { if (window.Plotly && document.getElementById('chartHietograma')) Plotly.Plots.resize('chartHietograma'); }, 60);
+    }
+
+    let chartMensualTemp=null, chartMensualLluvia=null, chartMensualViento=null, chartAnualLluvia=null, chartAnualTemp=null, chartAnualViento=null, dataHietogramaCache=null;
+    let cacheInformesGlobal = [], anioSeleccionadoInformes = null;
+
+    function getChartThemeColors() {
+      const isDark = document.documentElement.classList.contains('dark');
+      return { textColor: isDark ? '#94a3b8' : '#64748b', gridColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)' };
+    }
+
+    function actualizarTemaGraficos() {
+      const { textColor, gridColor } = getChartThemeColors();
+      [chartMensualTemp, chartMensualLluvia, chartMensualViento, chartAnualLluvia, chartAnualTemp, chartAnualViento].forEach(ch => {
+        if (!ch) return;
+        ['x','y','y1'].forEach(k => { if (ch.options.scales?.[k]) { ch.options.scales[k].ticks.color = k==='y1' ? '#6366f1' : textColor; if (k!=='y1') ch.options.scales[k].grid.color = gridColor; }});
+        if (ch.options.plugins?.legend) ch.options.plugins.legend.labels.color = textColor;
+        ch.update();
+      });
+      if (dataHietogramaCache && window.Plotly) renderHietograma(dataHietogramaCache);
+    }
+
+    function parseDownld08(text) {
+      const lines = text.split(/\r?\n/);
+      const timeX=[], intensityY=[], cumRainY=[], solarRadY=[], cumEtY=[];
+      let cumR=0, cumE=0, maxRate=0, maxRateT='--', maxSol=0;
+      const pad = n => String(n).padStart(2,'0');
+      for (const line of lines) {
+        if (!line || !line.includes('/') || line.includes('----') || line.includes('Date')) continue;
+        const toks = line.trim().split(/\s+/);
+        if (toks.length < 22) continue;
+        const dp = toks[0].split('/').map(Number);
+        const tp = toks[1].split(':').map(Number);
+        if (dp.length!==3 || tp.length<2 || dp.some(isNaN) || tp.some(isNaN)) continue;
+        const fy = dp[2]<100 ? 2000+dp[2] : dp[2];
+        const iso = `${fy}-${pad(dp[1])}-${pad(dp[0])} ${pad(tp[0])}:${pad(tp[1])}:00`;
+        const rain = parseFloat(toks[17])||0, rate = parseFloat(toks[18])||0, sol = parseFloat(toks[19])||0, et = parseFloat(toks[toks.length-5])||0;
+        cumR += rain; cumE += et;
+        if (rate > maxRate) { maxRate = rate; maxRateT = `${pad(dp[0])}/${pad(dp[1])} ${pad(tp[0])}:${pad(tp[1])}`; }
+        if (sol > maxSol) maxSol = sol;
+        timeX.push(iso); intensityY.push(rate); cumRainY.push(Number(cumR.toFixed(2))); solarRadY.push(sol); cumEtY.push(Number(cumE.toFixed(2)));
+      }
+      document.getElementById('hieto-kpi-cum').innerText = `${cumR.toFixed(1)} mm`;
+      document.getElementById('hieto-kpi-peak').innerText = maxRate>0 ? `${maxRate.toFixed(1)} mm/h (${maxRateT})` : '0.0 mm/h';
+      document.getElementById('hieto-kpi-et').innerText = `${cumE.toFixed(2)} mm`;
+      document.getElementById('hieto-kpi-rad').innerText = `${maxSol.toFixed(0)} W/m²`;
+      return { timeX, intensityY, cumRainY, solarRadY, cumEtY };
+    }
+
+    function renderHietograma(d) {
+      if (!d?.timeX?.length) return;
+      dataHietogramaCache = d;
+      const isDark = document.documentElement.classList.contains('dark');
+      const tc = isDark ? '#94a3b8' : '#64748b';
+      const gc = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      Plotly.react('chartHietograma', [
+        { x: d.timeX, y: d.intensityY, name: 'Intensidad (mm/h)', type: 'bar', marker: { color: '#0284c7', opacity: 0.8 } },
+        { x: d.timeX, y: d.cumRainY, name: 'Lluvia Acum. (mm)', type: 'scatter', mode: 'lines', yaxis: 'y2', line: { color: '#f43f5e', width: 2.5 } },
+        { x: d.timeX, y: d.cumEtY, name: 'ET Acum. (mm)', type: 'scatter', mode: 'lines', yaxis: 'y2', line: { color: '#10b981', width: 2, dash: 'dot' } },
+        { x: d.timeX, y: d.solarRadY, name: 'Rad. Solar (W/m²)', type: 'scatter', mode: 'lines', yaxis: 'y3', visible: 'legendonly', line: { color: '#f59e0b', width: 1.5 } }
+      ], {
+        paper_bgcolor:'transparent', plot_bgcolor:'transparent', font:{family:'Inter,sans-serif',color:tc,size:11},
+        margin:{l:55,r:55,t:30,b:40}, hovermode:'x unified', legend:{orientation:'h',y:1.15,x:0.05,font:{color:tc}},
+        xaxis:{type:'date',tickformat:'%d %b %H:%M',gridcolor:gc,rangeslider:{visible:true,thickness:0.07,bgcolor:isDark?'#0f172a':'#f8fafc'},
+          rangeselector:{buttons:[{step:'day',count:1,label:'1 día',stepmode:'backward'},{step:'day',count:3,label:'3 días',stepmode:'backward'},{step:'all',label:'8 días'}],bgcolor:isDark?'#1e293b':'#f1f5f9',activecolor:'#0284c7',font:{color:tc,size:10}}},
+        yaxis:{title:{text:'Lluvia (mm/h)',font:{color:'#0284c7',size:11}},gridcolor:gc,rangemode:'tozero'},
+        yaxis2:{title:{text:'Acumulado (mm)',font:{color:'#f43f5e',size:11}},overlaying:'y',side:'right',showgrid:false,rangemode:'tozero'},
+        yaxis3:{overlaying:'y',side:'right',showgrid:false,visible:false}
+      }, { responsive: true, displaylogo: false });
+    }
+
+    function parseNOAAMensual(text) {
+      const lines = text.split(/\r?\n/);
+      for (const l of lines.slice(0,10)) {
+        const m = l.match(/for\s+([A-Z]{3,4})\.?\s+(\d{4})/i);
+        if (m) { document.getElementById('titulo-mes').innerText = `Resumen Climatológico Mensual - ${mesesMap[m[1].toUpperCase()]||m[1]} ${m[2]}`; break; }
+      }
+      let s=-1, e=-1;
+      for (let i=0; i<lines.length; i++) if (lines[i].includes('----------------------------------------------------')) { if (s===-1) s=i; else { e=i; break; } }
+      const dias=[], tMean=[], tMax=[], tMin=[], rain=[], wAvg=[], wHigh=[], rows=[];
+      let maxT=-99,maxTD='--',maxTT='--', minT=99,minTD='--',minTT='--', maxR=0,maxRD='--', sumR=0, rDays=0, maxW=0,maxWD='--',maxWT='--',maxWDir='--', sumTM=0;
+      if (s!==-1 && e!==-1) {
+        for (let i=s+1; i<e; i++) {
+          const p = lines[i].trim().split(/\s+/);
+          if (p.length>=11 && !isNaN(p[0])) {
+            const day=+p[0], tm=+p[1], tx=+p[2], txt=p[3]||'--', tn=+p[4], tnt=p[5]||'--', pr=+p[8]||0, wa=+p[9]||0, wh=+p[10]||0, wt=p[11]||'--', wd=p[12]||'--';
+            dias.push(`Día ${day}`); tMean.push(tm); tMax.push(tx); tMin.push(tn); rain.push(pr); wAvg.push(wa); wHigh.push(wh);
+            sumTM+=tm; sumR+=pr; if (pr>0.2) rDays++;
+            if (tx>maxT){maxT=tx;maxTD=day;maxTT=txt;} if (tn<minT){minT=tn;minTD=day;minTT=tnt;}
+            if (pr>maxR){maxR=pr;maxRD=day;} if (wh>maxW){maxW=wh;maxWD=day;maxWT=wt;maxWDir=wd;}
+            rows.push({day,tm,tx,txt,tn,tnt,pr,wa,wh,wd});
+          }
+        }
+      }
+      const mrm = text.match(/Max Rain:\s*([\d.]+)\s*ON\s*([^\r\n]+)/i);
+      const drm = text.match(/Days of Rain:\s*(\d+)/i);
+      if (drm) rDays = parseInt(drm[1],10);
+      document.getElementById('badge-dias-mes').innerText = `${dias.length} días registrados`;
+      document.getElementById('kpi-mes-tmax').innerText = maxT!==-99 ? `${maxT.toFixed(1)} °C` : '-- °C';
+      document.getElementById('kpi-mes-tmax-date').innerText = `Día ${maxTD} (${maxTT} hs)`;
+      document.getElementById('kpi-mes-tmin').innerText = minT!==99 ? `${minT.toFixed(1)} °C` : '-- °C';
+      document.getElementById('kpi-mes-tmin-date').innerText = `Día ${minTD} (${minTT} hs)`;
+      document.getElementById('kpi-mes-tmean').innerText = dias.length ? `${(sumTM/dias.length).toFixed(1)} °C` : '-- °C';
+      document.getElementById('kpi-mes-rain-total').innerText = `${sumR.toFixed(1)} mm`;
+      document.getElementById('kpi-mes-rain-days').innerText = `${rDays} días con lluvia`;
+      document.getElementById('kpi-mes-rain-max').innerText = `${maxR.toFixed(1)} mm`;
+      document.getElementById('kpi-mes-rain-max-date').innerText = mrm ? mrm[2].trim() : (maxR>0 ? `Día ${maxRD}` : 'Sin lluvia');
+      document.getElementById('kpi-mes-wind-max').innerText = `${maxW.toFixed(1)} km/h`;
+      document.getElementById('kpi-mes-wind-details').innerText = `Día ${maxWD} (${maxWT} hs) | Dir: ${maxWDir}`;
+      document.getElementById('tabla-mes-tbody').innerHTML = rows.length ? rows.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+          <td class="px-3 py-1.5 font-bold text-slate-800 dark:text-white">${r.day}</td>
+          <td class="px-3 py-1.5">${r.tm.toFixed(1)}</td>
+          <td class="px-3 py-1.5 text-red-500 font-semibold">${r.tx.toFixed(1)}</td>
+          <td class="px-3 py-1.5 text-slate-400 text-[11px]">${r.txt}</td>
+          <td class="px-3 py-1.5 text-blue-500 font-semibold">${r.tn.toFixed(1)}</td>
+          <td class="px-3 py-1.5 text-slate-400 text-[11px]">${r.tnt}</td>
+          <td class="px-3 py-1.5 ${r.pr>0?'text-sky-500 font-bold':'text-slate-400'}">${r.pr.toFixed(1)}</td>
+          <td class="px-3 py-1.5">${r.wa.toFixed(1)}</td>
+          <td class="px-3 py-1.5 text-emerald-500">${r.wh.toFixed(1)}</td>
+          <td class="px-3 py-1.5"><span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px]">${r.wd}</span></td>
+        </tr>`).join('') : '<tr><td colspan="10" class="text-center py-4 text-slate-400">Sin registros en el mes actual.</td></tr>';
+      return { dias, tempMean:tMean, tempMax:tMax, tempMin:tMin, rain, windAvg:wAvg, windHigh:wHigh };
+    }
+
+    function parseNOAAAnual(text) {
+      const lines = text.split(/\r?\n/);
+      let ts=-1,te=-1, rs=-1,re=-1, ws=-1,we=-1;
+      for (let i=0; i<lines.length; i++) {
+        if (lines[i].includes('TEMPERATURE (') && ts===-1) for (let j=i;j<lines.length;j++) if (lines[j].includes('----------------------------------------------------')) { if(ts===-1)ts=j; else{te=j;break;} }
+        if (lines[i].includes('PRECIPITATION (') && rs===-1) for (let j=i;j<lines.length;j++) if (lines[j].includes('---------------------------------------------')) { if(rs===-1)rs=j; else{re=j;break;} }
+        if (lines[i].includes('WIND SPEED (') && ws===-1) for (let j=i;j<lines.length;j++) if (lines[j].includes('---------------------------------')) { if(ws===-1)ws=j; else{we=j;break;} }
+      }
+      const meses=[], md={};
+      if (ts!==-1 && te!==-1) for (let i=ts+1;i<te;i++) {
+        const p=lines[i].trim().split(/\s+/);
+        if (p.length>=12 && !isNaN(p[1])) {
+          const m=+p[1];
+          md[m]={mNum:m,mName:mesesNombresArray[m-1],meanMax:+p[2],meanMin:+p[3],mean:+p[4],hi:+p[8],hiDate:p[9],low:+p[10],lowDate:p[11],daysHeat:+p[12]||0,daysFrost:+p[14]||0,rainTotal:0,rainMaxDay:0,rainMaxDate:'--',rainDays:0,windAvg:0,windHi:0,windDomDir:'--'};
+          if (!meses.includes(m)) meses.push(m);
+        }
+      }
+      let tMM='--',tMn='--',tM='--',tHi='--',tHiM='--',tLo='--',tLoM='--',tDH=0,tDF=0,tRA=0,tRM='--',tRMM='--',tWA='--',tWH='--',tWHM='--',tWD='--';
+      if (te!==-1 && te+1<lines.length) { const tp=lines[te+1].trim().split(/\s+/); if (tp.length>=10){tMM=tp[0];tMn=tp[1];tM=tp[2];tHi=tp[6];tHiM=tp[7];tLo=tp[8];tLoM=tp[9];tDH=+tp[10]||0;tDF=+tp[12]||0;} }
+      if (rs!==-1 && re!==-1) {
+        for (let i=rs+1;i<re;i++){const p=lines[i].trim().split(/\s+/); if (p.length>=6 && md[+p[1]]){md[+p[1]].rainTotal=+p[2]||0;md[+p[1]].rainMaxDay=+p[4]||0;md[+p[1]].rainMaxDate=p[5]||'--';md[+p[1]].rainDays=+p[6]||0;}}
+        if (re+1<lines.length){const rp=lines[re+1].trim().split(/\s+/); if (rp.length>=5){tRA=+rp[0]||0;tRM=rp[2];tRMM=rp[3];}}
+      }
+      if (ws!==-1 && we!==-1) {
+        for (let i=ws+1;i<we;i++){const p=lines[i].trim().split(/\s+/); if (p.length>=6 && md[+p[1]]){md[+p[1]].windAvg=+p[2]||0;md[+p[1]].windHi=+p[3]||0;md[+p[1]].windDomDir=p[5]||'--';}}
+        if (we+1<lines.length){const wp=lines[we+1].trim().split(/\s+/); if (wp.length>=4){tWA=wp[0];tWH=wp[1];tWHM=wp[2];tWD=wp[3];}}
+      }
+      meses.sort((a,b)=>a-b);
+      let acc=0;
+      const labels=[],meanMaxArr=[],meanMinArr=[],meanArr=[],rainArr=[],rainAccumArr=[],windAvgArr=[],windHiArr=[];
+      meses.forEach(m=>{const it=md[m];labels.push(it.mName);meanMaxArr.push(it.meanMax);meanMinArr.push(it.meanMin);meanArr.push(it.mean);rainArr.push(it.rainTotal);acc+=it.rainTotal;rainAccumArr.push(+acc.toFixed(1));windAvgArr.push(it.windAvg);windHiArr.push(it.windHi);});
+      document.getElementById('badge-meses-anio').innerText = `${meses.length} meses registrados`;
+      document.getElementById('kpi-yr-rain-total').innerText = `${tRA.toFixed(1)} mm`;
+      document.getElementById('kpi-yr-rain-maxday').innerText = `Máx 24h: ${tRM} mm (${tRMM})`;
+      document.getElementById('kpi-yr-tmax').innerText = `${tHi} °C`;
+      document.getElementById('kpi-yr-tmax-date').innerText = `Mes: ${mesesMap[tHiM]||tHiM}`;
+      document.getElementById('kpi-yr-tmin').innerText = `${tLo} °C`;
+      document.getElementById('kpi-yr-tmin-date').innerText = `Mes: ${mesesMap[tLoM]||tLoM}`;
+      document.getElementById('kpi-yr-tmean').innerText = `${tM} °C`;
+      document.getElementById('kpi-yr-days-heat').innerText = `${tDH}`;
+      document.getElementById('kpi-yr-days-frost').innerText = `${tDF}`;
+      document.getElementById('kpi-yr-wind-max').innerText = `${tWH} km/h`;
+      document.getElementById('kpi-yr-wind-details').innerText = `Mes: ${mesesMap[tWHM]||tWHM} | Dir: ${tWD}`;
+      document.getElementById('tabla-anio-tbody').innerHTML = meses.length ? meses.map(m=>{const r=md[m]; return `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+          <td class="px-3 py-2 font-bold text-slate-800 dark:text-white">${r.mName}</td>
+          <td class="px-3 py-2 text-amber-500 font-semibold">${r.meanMax.toFixed(1)}</td>
+          <td class="px-3 py-2 text-sky-400 font-semibold">${r.meanMin.toFixed(1)}</td>
+          <td class="px-3 py-2">${r.mean.toFixed(1)}</td>
+          <td class="px-3 py-2 text-red-500 font-bold">${r.hi.toFixed(1)} <span class="text-[10px] text-slate-400 font-normal">(${r.hiDate})</span></td>
+          <td class="px-3 py-2 text-blue-500 font-bold">${r.low.toFixed(1)} <span class="text-[10px] text-slate-400 font-normal">(${r.lowDate})</span></td>
+          <td class="px-3 py-2">${r.daysHeat}</td>
+          <td class="px-3 py-2 font-bold text-sky-500">${r.rainTotal.toFixed(1)}</td>
+          <td class="px-3 py-2">${r.rainMaxDay.toFixed(1)} <span class="text-[10px] text-slate-400">(${r.rainMaxDate})</span></td>
+          <td class="px-3 py-2">${r.rainDays}</td>
+          <td class="px-3 py-2">${r.windAvg.toFixed(1)}</td>
+          <td class="px-3 py-2 text-emerald-500 font-semibold">${r.windHi.toFixed(1)} <span class="text-[10px] text-slate-400">(${r.windDomDir})</span></td>
+        </tr>`;}).join('') : '<tr><td colspan="12" class="text-center py-4 text-slate-400">Sin registros anuales aún.</td></tr>';
+      document.getElementById('tabla-anio-tfoot').innerHTML = `<tr>
+        <td class="px-3 py-2 text-sky-600 dark:text-sky-400">ANUAL</td>
+        <td class="px-3 py-2 text-amber-500">${tMM}</td><td class="px-3 py-2 text-sky-400">${tMn}</td><td class="px-3 py-2">${tM}</td>
+        <td class="px-3 py-2 text-red-500">${tHi} (${tHiM})</td><td class="px-3 py-2 text-blue-500">${tLo} (${tLoM})</td>
+        <td class="px-3 py-2">${tDH}</td><td class="px-3 py-2 text-sky-500">${tRA.toFixed(1)}</td>
+        <td class="px-3 py-2">${tRM} (${tRMM})</td><td class="px-3 py-2">--</td><td class="px-3 py-2">${tWA}</td><td class="px-3 py-2 text-emerald-500">${tWH} (${tWHM})</td></tr>`;
+      return { labels, meanMaxArr, meanMinArr, meanArr, rainArr, rainAccumArr, windAvgArr, windHiArr };
+    }
+
+    function renderGraficosMes(d) {
+      const { textColor, gridColor } = getChartThemeColors();
+      const opts = (y0=false)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:11}}},tooltip:{mode:'index',intersect:false}},scales:{x:{ticks:{color:textColor,font:{size:10}},grid:{color:gridColor}},y:{ticks:{color:textColor,font:{size:10}},grid:{color:gridColor},beginAtZero:y0}}});
+      if (chartMensualTemp) chartMensualTemp.destroy();
+      chartMensualTemp = new Chart(document.getElementById('chartMensualTemp'), {type:'line',data:{labels:d.dias,datasets:[
+        {label:'Máxima (°C)',data:d.tempMax,borderColor:'#ef4444',borderWidth:2,tension:0.3,pointRadius:2.5},
+        {label:'Media (°C)',data:d.tempMean,borderColor:'#f59e0b',borderDash:[4,4],borderWidth:1.5,tension:0.3,pointRadius:0},
+        {label:'Mínima (°C)',data:d.tempMin,borderColor:'#3b82f6',borderWidth:2,tension:0.3,pointRadius:2.5}
+      ]},options:opts(false)});
+      if (chartMensualLluvia) chartMensualLluvia.destroy();
+      chartMensualLluvia = new Chart(document.getElementById('chartMensualLluvia'), {type:'bar',data:{labels:d.dias,datasets:[{label:'Precipitación (mm)',data:d.rain,backgroundColor:'#0284c7',borderRadius:4}]},options:opts(true)});
+      if (chartMensualViento) chartMensualViento.destroy();
+      chartMensualViento = new Chart(document.getElementById('chartMensualViento'), {type:'line',data:{labels:d.dias,datasets:[
+        {label:'Ráfaga Máx (km/h)',data:d.windHigh,borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,0.15)',fill:true,borderWidth:2,tension:0.3,pointRadius:2.5},
+        {label:'Vel. Media (km/h)',data:d.windAvg,borderColor:'#0d9488',borderDash:[4,4],borderWidth:2,tension:0.3,pointRadius:2}
+      ]},options:opts(true)});
+    }
+
+    function renderGraficosAnio(d) {
+      const { textColor, gridColor } = getChartThemeColors();
+      const opts = (y0=false)=>({responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:11}}},tooltip:{mode:'index',intersect:false}},scales:{x:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor}},y:{ticks:{color:textColor,font:{size:10}},grid:{color:gridColor},beginAtZero:y0}}});
+      if (chartAnualLluvia) chartAnualLluvia.destroy();
+      chartAnualLluvia = new Chart(document.getElementById('chartAnualLluvia'), {type:'bar',data:{labels:d.labels,datasets:[
+        {type:'line',label:'Acumulado Anual (mm)',data:d.rainAccumArr,borderColor:'#6366f1',borderWidth:3,tension:0.25,yAxisID:'y1'},
+        {type:'bar',label:'Lluvia Mensual (mm)',data:d.rainArr,backgroundColor:'#0ea5e9',borderRadius:6,yAxisID:'y'}
+      ]},options:{...opts(true),scales:{x:{ticks:{color:textColor},grid:{color:gridColor}},y:{ticks:{color:textColor},grid:{color:gridColor},beginAtZero:true},y1:{position:'right',ticks:{color:'#6366f1'},grid:{drawOnChartArea:false},beginAtZero:true}}}});
+      if (chartAnualTemp) chartAnualTemp.destroy();
+      chartAnualTemp = new Chart(document.getElementById('chartAnualTemp'), {type:'line',data:{labels:d.labels,datasets:[
+        {label:'Media Máx (°C)',data:d.meanMaxArr,borderColor:'#f97316',borderWidth:2,tension:0.3},
+        {label:'Media (°C)',data:d.meanArr,borderColor:'#eab308',borderDash:[3,3],borderWidth:1.5,tension:0.3},
+        {label:'Media Mín (°C)',data:d.meanMinArr,borderColor:'#06b6d4',borderWidth:2,tension:0.3}
+      ]},options:opts(false)});
+      if (chartAnualViento) chartAnualViento.destroy();
+      chartAnualViento = new Chart(document.getElementById('chartAnualViento'), {type:'bar',data:{labels:d.labels,datasets:[
+        {label:'Ráfaga Máx (km/h)',data:d.windHiArr,backgroundColor:'#8b5cf6',borderRadius:5},
+        {label:'Vel. Media (km/h)',data:d.windAvgArr,backgroundColor:'#0d9488',borderRadius:5}
+      ]},options:opts(true)});
+    }
+
+    async function cargarInformesPDF() {
+      let lista = [];
+      try {
+        const res = await fetch('informes.json?t=' + new Date().getTime());
+        if (res.ok) { const d = await res.json(); if (Array.isArray(d)) lista = d; }
+      } catch (e) {}
+      cacheInformesGlobal = lista;
+      renderizarContenedorInformes();
+    }
+
+    function seleccionarAnioInformes(a) { anioSeleccionadoInformes = parseInt(a,10); renderizarContenedorInformes(); }
+
+    function renderizarContenedorInformes() {
+      const c = document.getElementById('contenedor-informes-pdf');
+      const b = document.getElementById('badge-total-informes');
+      const inf = cacheInformesGlobal;
+      if (!inf.length) {
+        c.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Los informes PDF mensuales aparecerán aquí automáticamente al ejecutar la sincronización / cierre de mes.</div>`;
+        b.innerText = '0 informes disponibles';
+        return;
+      }
+      b.innerText = `${inf.length} ${inf.length===1?'informe disponible':'informes disponibles'}`;
+      const anios = Array.from(new Set(inf.map(i=>i.anio).filter(Boolean))).sort((a,b)=>b-a);
+      if (!anioSeleccionadoInformes || !anios.includes(anioSeleccionadoInformes)) anioSeleccionadoInformes = anios[0];
+      const mapa = {}; inf.forEach(i=>{ if (i.anio===anioSeleccionadoInformes) mapa[i.mes]=i; });
+      let html = `<div class="flex flex-wrap gap-1.5 mb-3">${anios.map(y=>`<button onclick="seleccionarAnioInformes(${y})" class="px-3 py-1 rounded-lg text-xs font-bold ${y===anioSeleccionadoInformes?'bg-rose-600 text-white':'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${y}</button>`).join('')}</div><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">`;
+      MESES_CALENDARIO.forEach(m=>{
+        const it = mapa[m.num];
+        if (it) {
+          const arch = it.archivo || `${it.anio}_${String(it.mes).padStart(2,'0')}.pdf`;
+          html += `<div class="flex flex-col justify-between p-3 rounded-xl bg-white dark:bg-slate-800 border-2 border-rose-500/80 shadow-sm">
+            <div class="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-700/60"><span class="text-xs font-bold uppercase">${m.nombre}</span><span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400">PDF</span></div>
+            <div class="py-2 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+              <div class="flex justify-between"><span>Lluvia:</span><span class="font-bold text-sky-500">${it.lluvia_total ?? '--'} mm</span></div>
+              <div class="flex justify-between"><span>T. Media:</span><span class="font-bold text-slate-700 dark:text-slate-200">${it.temp_media ?? '--'} °C</span></div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/60">
+              <a href="${arch}" download="${arch}" class="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold"><i data-feather="download" class="h-3 w-3"></i><span>Bajar</span></a>
+              <a href="${arch}" target="_blank" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-rose-500"><i data-feather="external-link" class="h-3 w-3"></i></a>
+            </div></div>`;
+        } else {
+          html += `<div class="flex flex-col justify-between p-3 rounded-xl bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-800/80 opacity-60">
+            <div class="flex items-center justify-between pb-1.5"><span class="text-xs font-medium text-slate-400 uppercase">${m.nombre}</span><span class="text-[9px] text-slate-400">--</span></div>
+            <div class="py-3 text-center text-[10px] text-slate-400 italic">Pendiente</div>
+            <div class="pt-1.5 text-center text-[10px] text-slate-400">Sin reporte</div></div>`;
+        }
+      });
+      c.innerHTML = html + '</div>';
+      feather.replace();
+    }
+
+    async function cargarReportes() {
+      const ic = document.getElementById('icon-refresh');
+      if (ic) ic.classList.add('animate-spin');
+      try {
+        try {
+          const rDl = await fetch('downld08.txt?t=' + new Date().getTime());
+          if (rDl.ok) renderHietograma(parseDownld08(await rDl.text()));
+        } catch (e) {}
+        try {
+          const rMo = await fetch('NOAAMO.TXT?t=' + new Date().getTime());
+          if (rMo.ok) renderGraficosMes(parseNOAAMensual(await rMo.text()));
+        } catch (e) {}
+        try {
+          const rYr = await fetch('NOAAYR.TXT?t=' + new Date().getTime());
+          if (rYr.ok) renderGraficosAnio(parseNOAAAnual(await rYr.text()));
+        } catch (e) {}
+        await cargarInformesPDF();
+      } finally {
+        setTimeout(() => { if (ic) ic.classList.remove('animate-spin'); feather.replace(); }, 400);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => { cargarReportes(); });
+  </script>
+</body>
+</html>
