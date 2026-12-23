@@ -7671,14 +7671,14 @@
     "presion_med": 909.9,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
-    "rad_solar_max": 42.0,
-    "et_mm": 0.01,
-    "viento_med": 4.6,
+    "rad_solar_max": 54.0,
+    "et_mm": 0.02,
+    "viento_med": 4.5,
     "rafaga_max": 16.6,
     "hora_rafaga": "01:10",
     "dir_dom": "WSW",
     "grados_calor": 0.0,
-    "grados_frio": 1.8,
-    "registros": 86
+    "grados_frio": 1.9,
+    "registros": 89
   }
 ]
