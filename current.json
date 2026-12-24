@@ -1,7 +1,7 @@
 {
-  "ts": 1798098600,
+  "ts": 1798099500,
   "station_date": "24/12/2026",
-  "station_time": "04:50",
+  "station_time": "05:05",
   "source": "ecowitt_share",
   "share_id": "244338",
   "temp_out": 24.5,
@@ -13,13 +13,13 @@
   "thsw_index": 24.5,
   "temp_in": null,
   "hum_in": null,
-  "wind_speed": 4.0,
-  "wind_speed_10m": 4.6,
+  "wind_speed": 2.9,
+  "wind_speed_10m": 3.7,
   "wind_gust_10m": 7.2,
-  "wind_deg": 247,
-  "wind_dir": "WSW",
-  "bar": 908.7,
-  "bar_abs": 908.7,
+  "wind_deg": 231,
+  "wind_dir": "SW",
+  "bar": 908.6,
+  "bar_abs": 908.6,
   "bar_trend": "Subiendo lentamente",
   "rain_day": 0.0,
   "rain_rate": 0.0,
@@ -59,5 +59,5 @@
   "hi_monthly_wind_speed": 46.1,
   "hi_yearly_wind_speed": 60.5,
   "sensor_alerts": [],
-  "generated_at": "2026-12-24 05:01:05"
+  "generated_at": "2026-12-24 05:15:53"
 }
