@@ -7660,7 +7660,7 @@
   },
   {
     "fecha": "2026-12-23",
-    "temp_media": 31.5,
+    "temp_media": 31.4,
     "temp_max": 39.7,
     "hora_max": "17:00",
     "temp_min": 22.5,
@@ -7678,7 +7678,7 @@
     "hora_rafaga": "15:45",
     "dir_dom": "NE",
     "grados_calor": 0.0,
-    "grados_frio": 12.8,
-    "registros": 258
+    "grados_frio": 12.9,
+    "registros": 261
   }
 ]
