@@ -7764,13 +7764,13 @@
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
     "rad_solar_max": 978.0,
-    "et_mm": 2.97,
+    "et_mm": 2.98,
     "viento_med": 4.2,
     "rafaga_max": 20.2,
     "hora_rafaga": "13:45",
     "dir_dom": "SW",
     "grados_calor": 0.7,
-    "grados_frio": 1.8,
-    "registros": 209
+    "grados_frio": 1.9,
+    "registros": 212
   }
 ]
