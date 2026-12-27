@@ -7752,12 +7752,12 @@
   },
   {
     "fecha": "2026-12-27",
-    "temp_media": 17.0,
+    "temp_media": 16.9,
     "temp_max": 17.4,
     "hora_max": "01:00",
-    "temp_min": 16.3,
-    "hora_min": "01:50",
-    "hum_media": 72.8,
+    "temp_min": 16.0,
+    "hora_min": "02:05",
+    "hum_media": 73.0,
     "hum_max": 75.0,
     "hum_min": 70.0,
     "presion_med": 924.5,
@@ -7771,6 +7771,6 @@
     "dir_dom": "WSW",
     "grados_calor": 0.1,
     "grados_frio": 0.0,
-    "registros": 23
+    "registros": 26
   }
 ]
