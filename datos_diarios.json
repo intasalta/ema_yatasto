@@ -7753,24 +7753,24 @@
   {
     "fecha": "2026-12-27",
     "temp_media": 16.6,
-    "temp_max": 18.8,
-    "hora_max": "08:55",
+    "temp_max": 19.2,
+    "hora_max": "09:15",
     "temp_min": 14.8,
     "hora_min": "06:20",
-    "hum_media": 70.7,
+    "hum_media": 70.5,
     "hum_max": 75.0,
     "hum_min": 63.0,
     "presion_med": 924.1,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
-    "rad_solar_max": 131.0,
-    "et_mm": 0.09,
+    "rad_solar_max": 143.0,
+    "et_mm": 0.11,
     "viento_med": 4.9,
     "rafaga_max": 13.0,
     "hora_rafaga": "02:15",
     "dir_dom": "WSW",
     "grados_calor": 0.7,
     "grados_frio": 0.0,
-    "registros": 110
+    "registros": 113
   }
 ]
