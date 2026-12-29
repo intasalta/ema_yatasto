@@ -7783,17 +7783,17 @@
     "hum_media": 64.1,
     "hum_max": 86.0,
     "hum_min": 42.0,
-    "presion_med": 918.2,
+    "presion_med": 918.1,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
     "rad_solar_max": 941.0,
     "et_mm": 4.75,
-    "viento_med": 5.1,
+    "viento_med": 5.0,
     "rafaga_max": 29.5,
     "hora_rafaga": "12:30",
     "dir_dom": "N",
     "grados_calor": 0.1,
-    "grados_frio": 4.8,
-    "registros": 260
+    "grados_frio": 4.9,
+    "registros": 263
   }
 ]
