@@ -7775,12 +7775,12 @@
   },
   {
     "fecha": "2026-12-28",
-    "temp_media": 23.4,
+    "temp_media": 23.3,
     "temp_max": 30.2,
     "hora_max": "16:40",
     "temp_min": 16.2,
     "hora_min": "06:35",
-    "hum_media": 65.4,
+    "hum_media": 65.6,
     "hum_max": 86.0,
     "hum_min": 42.0,
     "presion_med": 918.0,
@@ -7793,8 +7793,8 @@
     "hora_rafaga": "12:30",
     "dir_dom": "NNW",
     "grados_calor": 0.1,
-    "grados_frio": 5.1,
-    "registros": 284
+    "grados_frio": 5.2,
+    "registros": 288
   },
   {
     "fecha": "2026-12-29",
@@ -7803,7 +7803,7 @@
     "hora_max": "00:20",
     "temp_min": 20.4,
     "hora_min": "00:00",
-    "hum_media": 81.6,
+    "hum_media": 81.5,
     "hum_max": 82.0,
     "hum_min": 81.0,
     "presion_med": 916.5,
@@ -7811,12 +7811,12 @@
     "lluvia_max_intensidad": 0.0,
     "rad_solar_max": 0.0,
     "et_mm": 0.0,
-    "viento_med": 4.7,
+    "viento_med": 4.5,
     "rafaga_max": 7.2,
     "hora_rafaga": "00:05",
     "dir_dom": "WSW",
     "grados_calor": 0.0,
     "grados_frio": 0.0,
-    "registros": 5
+    "registros": 6
   }
 ]
