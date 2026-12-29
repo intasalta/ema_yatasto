@@ -7803,7 +7803,7 @@
     "hora_max": "00:35",
     "temp_min": 17.9,
     "hora_min": "04:35",
-    "hum_media": 84.3,
+    "hum_media": 84.5,
     "hum_max": 89.0,
     "hum_min": 80.0,
     "presion_med": 914.9,
@@ -7817,6 +7817,6 @@
     "dir_dom": "WSW",
     "grados_calor": 0.0,
     "grados_frio": 0.2,
-    "registros": 56
+    "registros": 59
   }
 ]
