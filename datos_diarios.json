@@ -7826,20 +7826,20 @@
     "hora_max": "10:30",
     "temp_min": 20.2,
     "hora_min": "05:50",
-    "hum_media": 81.3,
+    "hum_media": 81.0,
     "hum_max": 93.0,
     "hum_min": 60.0,
-    "presion_med": 913.3,
+    "presion_med": 913.4,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
-    "rad_solar_max": 1099.0,
-    "et_mm": 2.0,
-    "viento_med": 8.1,
+    "rad_solar_max": 1180.0,
+    "et_mm": 2.19,
+    "viento_med": 8.2,
     "rafaga_max": 46.1,
     "hora_rafaga": "11:25",
     "dir_dom": "S",
     "grados_calor": 0.0,
-    "grados_frio": 2.8,
-    "registros": 158
+    "grados_frio": 2.9,
+    "registros": 161
   }
 ]
