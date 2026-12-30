@@ -7821,12 +7821,12 @@
   },
   {
     "fecha": "2026-12-30",
-    "temp_media": 22.4,
+    "temp_media": 22.3,
     "temp_max": 22.6,
     "hora_max": "00:00",
     "temp_min": 22.1,
     "hora_min": "00:50",
-    "hum_media": 88.9,
+    "hum_media": 89.1,
     "hum_max": 90.0,
     "hum_min": 88.0,
     "presion_med": 911.7,
@@ -7840,6 +7840,6 @@
     "dir_dom": "S",
     "grados_calor": 0.0,
     "grados_frio": 0.2,
-    "registros": 11
+    "registros": 14
   }
 ]
