@@ -7832,14 +7832,14 @@
     "presion_med": 911.0,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
-    "rad_solar_max": 9.0,
+    "rad_solar_max": 19.0,
     "et_mm": 0.0,
-    "viento_med": 3.3,
+    "viento_med": 3.2,
     "rafaga_max": 11.2,
     "hora_rafaga": "00:25",
     "dir_dom": "SW",
     "grados_calor": 0.0,
-    "grados_frio": 0.8,
-    "registros": 80
+    "grados_frio": 0.9,
+    "registros": 83
   }
 ]
