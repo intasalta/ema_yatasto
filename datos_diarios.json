@@ -7826,7 +7826,7 @@
     "hora_max": "10:30",
     "temp_min": 20.2,
     "hora_min": "05:50",
-    "hum_media": 73.4,
+    "hum_media": 73.3,
     "hum_max": 93.0,
     "hum_min": 46.0,
     "presion_med": 915.4,
@@ -7840,6 +7840,6 @@
     "dir_dom": "S",
     "grados_calor": 0.0,
     "grados_frio": 4.9,
-    "registros": 230
+    "registros": 232
   }
 ]
