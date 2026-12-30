@@ -7821,11 +7821,11 @@
   },
   {
     "fecha": "2026-12-30",
-    "temp_media": 21.6,
+    "temp_media": 21.5,
     "temp_max": 22.6,
     "hora_max": "00:00",
-    "temp_min": 20.8,
-    "hora_min": "05:05",
+    "temp_min": 20.5,
+    "hora_min": "05:20",
     "hum_media": 89.0,
     "hum_max": 93.0,
     "hum_min": 86.0,
@@ -7840,6 +7840,6 @@
     "dir_dom": "SSW",
     "grados_calor": 0.0,
     "grados_frio": 0.7,
-    "registros": 62
+    "registros": 65
   }
 ]
