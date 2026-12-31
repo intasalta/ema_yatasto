@@ -7847,15 +7847,15 @@
     "temp_media": 18.4,
     "temp_max": 21.4,
     "hora_max": "00:10",
-    "temp_min": 16.3,
-    "hora_min": "06:20",
-    "hum_media": 90.3,
+    "temp_min": 16.2,
+    "hora_min": "07:05",
+    "hum_media": 90.4,
     "hum_max": 94.0,
     "hum_min": 76.0,
     "presion_med": 926.5,
     "lluvia_mm": 0.7,
     "lluvia_max_intensidad": 1.8,
-    "rad_solar_max": 4.0,
+    "rad_solar_max": 5.0,
     "et_mm": 0.0,
     "viento_med": 3.2,
     "rafaga_max": 14.8,
@@ -7863,6 +7863,6 @@
     "dir_dom": "SSE",
     "grados_calor": 0.2,
     "grados_frio": 0.2,
-    "registros": 83
+    "registros": 86
   }
 ]
