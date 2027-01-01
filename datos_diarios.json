@@ -7844,7 +7844,7 @@
   },
   {
     "fecha": "2026-12-31",
-    "temp_media": 20.4,
+    "temp_media": 20.5,
     "temp_max": 27.1,
     "hora_max": "17:05",
     "temp_min": 15.8,
@@ -7863,6 +7863,6 @@
     "dir_dom": "ENE",
     "grados_calor": 0.5,
     "grados_frio": 2.4,
-    "registros": 251
+    "registros": 254
   }
 ]
