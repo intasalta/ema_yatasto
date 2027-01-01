@@ -7868,24 +7868,24 @@
   {
     "fecha": "2027-01-01",
     "temp_media": 20.6,
-    "temp_max": 25.8,
-    "hora_max": "12:05",
+    "temp_max": 26.1,
+    "hora_max": "12:20",
     "temp_min": 19.2,
     "hora_min": "06:40",
-    "hum_media": 82.4,
+    "hum_media": 82.1,
     "hum_max": 88.0,
-    "hum_min": 67.0,
+    "hum_min": 66.0,
     "presion_med": 923.6,
     "lluvia_mm": 0.0,
     "lluvia_max_intensidad": 0.0,
-    "rad_solar_max": 1210.0,
-    "et_mm": 0.96,
-    "viento_med": 3.1,
+    "rad_solar_max": 1221.0,
+    "et_mm": 1.09,
+    "viento_med": 3.2,
     "rafaga_max": 20.2,
     "hora_rafaga": "02:40",
     "dir_dom": "NE",
     "grados_calor": 0.0,
-    "grados_frio": 1.1,
-    "registros": 147
+    "grados_frio": 1.2,
+    "registros": 149
   }
 ]
