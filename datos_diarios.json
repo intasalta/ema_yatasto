@@ -7844,7 +7844,7 @@
   },
   {
     "fecha": "2026-12-31",
-    "temp_media": 20.6,
+    "temp_media": 20.5,
     "temp_max": 27.1,
     "hora_max": "17:05",
     "temp_min": 15.8,
@@ -7863,7 +7863,7 @@
     "dir_dom": "ENE",
     "grados_calor": 0.5,
     "grados_frio": 2.7,
-    "registros": 284
+    "registros": 288
   },
   {
     "fecha": "2027-01-01",
@@ -7872,7 +7872,7 @@
     "hora_max": "00:45",
     "temp_min": 19.9,
     "hora_min": "00:00",
-    "hum_media": 81.3,
+    "hum_media": 81.4,
     "hum_max": 85.0,
     "hum_min": 79.0,
     "presion_med": 922.9,
@@ -7880,12 +7880,12 @@
     "lluvia_max_intensidad": 0.0,
     "rad_solar_max": 0.0,
     "et_mm": 0.0,
-    "viento_med": 3.1,
+    "viento_med": 3.2,
     "rafaga_max": 20.2,
     "hora_rafaga": "02:40",
     "dir_dom": "WSW",
     "grados_calor": 0.0,
     "grados_frio": 0.3,
-    "registros": 41
+    "registros": 42
   }
 ]
