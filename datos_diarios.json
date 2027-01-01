@@ -7857,12 +7857,12 @@
     "lluvia_max_intensidad": 1.8,
     "rad_solar_max": 1180.0,
     "et_mm": 3.39,
-    "viento_med": 4.4,
+    "viento_med": 4.3,
     "rafaga_max": 23.8,
     "hora_rafaga": "18:30",
     "dir_dom": "ENE",
     "grados_calor": 0.5,
     "grados_frio": 2.7,
-    "registros": 281
+    "registros": 284
   }
 ]
