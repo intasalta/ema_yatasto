@@ -7901,14 +7901,14 @@
     "presion_med": 923.4,
     "lluvia_mm": 1.8,
     "lluvia_max_intensidad": 4.8,
-    "rad_solar_max": 93.0,
-    "et_mm": 0.03,
-    "viento_med": 2.3,
+    "rad_solar_max": 119.0,
+    "et_mm": 0.05,
+    "viento_med": 2.2,
     "rafaga_max": 11.2,
     "hora_rafaga": "00:55",
     "dir_dom": "SW",
     "grados_calor": 0.0,
     "grados_frio": 0.7,
-    "registros": 98
+    "registros": 101
   }
 ]
