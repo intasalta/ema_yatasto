@@ -7880,12 +7880,12 @@
     "lluvia_max_intensidad": 0.0,
     "rad_solar_max": 1342.0,
     "et_mm": 2.75,
-    "viento_med": 5.4,
+    "viento_med": 5.5,
     "rafaga_max": 25.6,
     "hora_rafaga": "22:00",
     "dir_dom": "NNW",
     "grados_calor": 0.0,
-    "grados_frio": 4.1,
-    "registros": 272
+    "grados_frio": 4.2,
+    "registros": 275
   }
 ]
