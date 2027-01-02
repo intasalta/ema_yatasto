@@ -7883,9 +7883,9 @@
     "viento_med": 5.4,
     "rafaga_max": 25.6,
     "hora_rafaga": "22:00",
-    "dir_dom": "N",
+    "dir_dom": "NNW",
     "grados_calor": 0.0,
     "grados_frio": 4.1,
-    "registros": 269
+    "registros": 272
   }
 ]
