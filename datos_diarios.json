@@ -7891,24 +7891,24 @@
   {
     "fecha": "2027-01-02",
     "temp_media": 20.6,
-    "temp_max": 23.4,
-    "hora_max": "09:30",
+    "temp_max": 24.1,
+    "hora_max": "09:50",
     "temp_min": 19.1,
     "hora_min": "03:45",
-    "hum_media": 85.7,
+    "hum_media": 85.3,
     "hum_max": 93.0,
-    "hum_min": 72.0,
+    "hum_min": 70.0,
     "presion_med": 923.4,
     "lluvia_mm": 1.8,
     "lluvia_max_intensidad": 4.8,
     "rad_solar_max": 660.0,
-    "et_mm": 0.29,
+    "et_mm": 0.39,
     "viento_med": 2.2,
     "rafaga_max": 11.2,
     "hora_rafaga": "00:55",
     "dir_dom": "SW",
     "grados_calor": 0.0,
-    "grados_frio": 0.9,
-    "registros": 116
+    "grados_frio": 1.0,
+    "registros": 119
   }
 ]
